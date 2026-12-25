@@ -1,8 +1,8 @@
 <div align="center"><a name="readme-top"></a>
 
-<img src="public/favicon.svg" width="96" alt="英语之道 CETPath Logo">
+<img src="public/favicon.svg" width="96" alt="语之道 CETPath Logo">
 
-# 英语之道 · CETPath
+# 语之道 · CETPath
 
 **专注本地文档深度研习，把生词放回语境记牢。**
 
@@ -33,7 +33,7 @@
 > 3. 文中截图仅用于演示软件界面交互与排版渲染能力。学习者如需使用试卷研习、双栏模考或精听功能，须在本机自行导入**个人通过合法渠道购买或获取的学习文档**，所有导入文件与学习记录仅保存在用户本机。
 
 <p align="center">
-  <img src="docs/images/promo-hero.webp" alt="英语之道 CETPath：本地 PDF 长难句高亮 + 2.5D 树状语法结构拆解 + 语境常见释义置顶闪卡" width="100%">
+  <img src="docs/images/promo-hero.webp" alt="语之道 CETPath：本地 PDF 长难句高亮 + 2.5D 树状语法结构拆解 + 语境常见释义置顶闪卡" width="100%">
 </p>
 
 ## 核心亮点
@@ -83,7 +83,7 @@
 
 ## 设计理念：读写练背一体的本地学习闭环
 
-传统备考往往把「读文档、精听、练口语、背单词、问 AI」割裂在多个软件里，背单词脱离上下文语境、问 AI 还要反复截图复制。**CETPath（英语之道）** 提供一套纯粹的本地化学习容器，将自有学习材料与词汇记忆串联成闭环：
+传统备考往往把「读文档、精听、练口语、背单词、问 AI」割裂在多个软件里，背单词脱离上下文语境、问 AI 还要反复截图复制。**CETPath（语之道）** 提供一套纯粹的本地化学习容器，将自有学习材料与词汇记忆串联成闭环：
 
 ```mermaid
 flowchart LR

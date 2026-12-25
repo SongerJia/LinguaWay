@@ -259,7 +259,7 @@ export async function exportNotesPdf({
     onProgress?.(++done, total);
   }
   doc.setTitle(`${shortTitle(paper)} 笔记`);
-  doc.setProducer("英语之道");
+  doc.setProducer("语之道");
   const bytes = await doc.save();
   onProgress?.(total, total);
   return bytes;

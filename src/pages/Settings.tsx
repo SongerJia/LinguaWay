@@ -127,7 +127,7 @@ export function SettingsPage() {
 
   const doExport = async () => {
     const data = await exportBackup();
-    downloadText(`英语之道-备份-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), "application/json");
+    downloadText(`语之道-备份-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), "application/json");
     setMsg("备份文件已下载");
   };
 
@@ -337,7 +337,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>英语之道 v0.1.0（单机版）</p>
+          <p>语之道 v0.1.0（单机版）</p>
           <p>
             词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">

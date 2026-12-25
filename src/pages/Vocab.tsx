@@ -124,7 +124,7 @@ export function VocabPage() {
         c ? (isMastered(c) ? "已掌握" : STATE_LABELS[c.state]) : "",
       ]);
     }
-    downloadText(`英语之道-生词本-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+    downloadText(`语之道-生词本-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
   };
 
   if (!items) return <LoadingBlock />;

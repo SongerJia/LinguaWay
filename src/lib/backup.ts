@@ -35,7 +35,7 @@ export async function exportBackup() {
 
 export async function importBackup(json: unknown) {
   const data = json as { app?: string; tables?: Record<string, unknown[]>; studioProgress?: Partial<StudioProgress> };
-  if (data?.app !== "yingyu-zhidao" || !data.tables) throw new Error("这不是英语之道的备份文件");
+  if (data?.app !== "yingyu-zhidao" || !data.tables) throw new Error("这不是语之道的备份文件");
   await db.transaction("rw", TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear();

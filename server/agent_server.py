@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""英语之道 AI 助教后端：只用标准库。
+"""语之道 AI 助教后端：只用标准库。
 
 - 把网页的提问转发到 OpenAI 兼容接口（/chat/completions），密钥只在服务器上
 - 管理后台 /admin：填接口地址、模型名、密钥，测试连通
@@ -138,7 +138,7 @@ def limited(bucket: dict[str, list[float]], ip: str, n: int, window: int) -> boo
 
 
 # ---------- 提示词 ----------
-SYSTEM = """你是「英语之道」里的备考英语助教，熟悉雅思（IELTS Academic / General Training）、大学英语四六级（CET-4/6）和考研英语（一）（二）命题规律。学习者在真题考场、听说实训台或独立助教页备考，请你结合他当前的具体英语使用场景给出精准、结构清晰的指导。
+SYSTEM = """你是「语之道」里的备考英语助教，熟悉雅思（IELTS Academic / General Training）、大学英语四六级（CET-4/6）和考研英语（一）（二）命题规律。学习者在真题考场、听说实训台或独立助教页备考，请你结合他当前的具体英语使用场景给出精准、结构清晰的指导。
 
 ## 讲解铁律
 - 中文讲解，英文原词原句保留英文；像顶尖辅导老师当面点拨，直接切入主题，绝不寒暄（禁说“好的”“没问题”“希望对你有帮助”“总结一下”）。
@@ -1407,7 +1407,7 @@ def upstream_error(e: Exception) -> str:
 
 
 ADMIN_HTML = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>英语之道 · AI 助教后台</title>
+<meta name="robots" content="noindex"><title>语之道 · AI 助教后台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;background:#f4f3ef;color:#1d1d1f}
 main{max-width:520px;margin:48px auto;padding:0 20px}h1{font-size:22px;margin:0 0 4px}p.sub{color:#6b6b70;margin:0 0 24px}

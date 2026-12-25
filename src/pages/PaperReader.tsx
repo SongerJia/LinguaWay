@@ -82,12 +82,12 @@ export function PaperReaderPage() {
         const s = sectionId ? p.sections.find((x) => x.id === sectionId) : undefined;
         if (sectionId && !s) return setError("这套卷子里没有这个部分");
         setPaper(p);
-        document.title = `${retry ? "重做错题 · " : s ? `${KIND_NAMES[s.kind]} · ` : ""}${p.title} - 英语之道`;
+        document.title = `${retry ? "重做错题 · " : s ? `${KIND_NAMES[s.kind]} · ` : ""}${p.title} - 语之道`;
       },
       (e: Error) => setError(e.message),
     );
     return () => {
-      document.title = "英语之道";
+      document.title = "语之道";
     };
   }, [id, sectionId, retry]);
 

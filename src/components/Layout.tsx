@@ -225,9 +225,9 @@ export function Layout() {
         className="no-print fixed top-[var(--memdb-h)] bottom-0 left-0 z-30 flex flex-col overflow-hidden bg-[var(--paper-50)] px-2.5 py-4 shadow-[inset_-1px_0_0_rgba(28,35,48,0.07),4px_0_16px_-12px_rgba(28,35,48,0.25)] transition-[width] duration-200 ease-out"
         style={{ width }}
       >
-        <NavLink to="/" className={cn("mb-4 flex flex-none items-center gap-2.5", collapsed ? "justify-center" : "px-2")} title="英语之道">
+        <NavLink to="/" className={cn("mb-4 flex flex-none items-center gap-2.5", collapsed ? "justify-center" : "px-2")} title="语之道">
           <LogoMark className="flex-none" />
-          {!collapsed && <span className="text-[17px] leading-none font-semibold tracking-[0.04em] whitespace-nowrap">英语之道</span>}
+          {!collapsed && <span className="text-[17px] leading-none font-semibold tracking-[0.04em] whitespace-nowrap">语之道</span>}
         </NavLink>
 
         <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col" aria-label="主导航">
