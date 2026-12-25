@@ -14,6 +14,7 @@
     "tauri:build": "tauri build",
     "typecheck": "tsc -b",
     "build:dict": "node scripts/build-dict.mjs",
+    "build:dict:ja": "node scripts/build-dict-ja.mjs",
     "build:context-phrases": "python -I scripts/build_context_phrases.py",
     "build:roots": "python -I scripts/build_roots.py",
     "build:audio": "node scripts/build-audio.mjs",

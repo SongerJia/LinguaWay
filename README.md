@@ -243,6 +243,7 @@ npm run dev
    - [ECDICT](https://github.com/skywind3000/ECDICT)（MIT）：放入 `data/raw/ecdict/ecdict.csv`，运行 `npm run build:dict`
    - [OpenEtymology](https://github.com/openetymology/OpenEtymology)（CC BY-SA 4.0）：放入 `data/raw/openetymology/`，运行 `npm run build:roots`
    - [Lexkite confused-words-dataset](https://github.com/lexkiteapp/confused-words-dataset)（CC BY 4.0）：放入 `data/raw/lexkite/confused-words.json`，运行 `python scripts/build_confusables.py`
+   - [Tomoshi Dictionary Open Data](https://github.com/tomoshi-app/tomoshi-dict-data)（CC BY-SA 4.0，含 JMdict 与简体中文释义）：把 release 的 `tomoshi-dict-open.db.zst` 放入 `data/raw/tomoshi/`，运行 `npm run build:dict:ja`（生成日语词典分片、JLPT 词表与核心释义到 `public/dict/ja/`，需 Node 22.15+）
 
 2. **在本地导入个人合法持有的学习文档（可选）**
    参考 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 的本地 JSON/PDF 规范，将你个人合法拥有的学习 PDF 或练习文件放入本机 `public/papers/` 等目录（相关数据目录已在 `.gitignore` 中排除，不会提交至 Git），随后运行 `npm run check:papers` 生成本机索引即可在浏览器中打开研习。
@@ -255,6 +256,7 @@ npm run dev
 | `npm run dev` / `npm run dev:lan` | 启动本地开发服务器 / 暴露局域网地址供平板真机调试 |
 | `npm run build` / `npm run build:preview` | 类型检查并构建前端静态包至 `dist/` |
 | `npm run build:dict` / `npm run build:roots` | 从开源 ECDICT 生成首字母词典分片 / 从 OpenEtymology 构建词根树 |
+| `npm run build:dict:ja` | 从 Tomoshi 日汉词典数据生成日语查词分片、JLPT 词表与核心释义（`public/dict/ja/`） |
 | `npm run build:context-phrases` | 构建常见短语与固定词伙识别索引 |
 | `npm run check:papers` / `npm run thumbs` | 校验本机导入文档的数据格式并生成本地 `index.json` 与缩略图 |
 

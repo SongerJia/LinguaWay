@@ -341,6 +341,11 @@ export const TAG_LABELS: Record<string, string> = {
   toefl: "托福",
   ielts: "雅思",
   gre: "GRE",
+  "jlpt-n5": "N5",
+  "jlpt-n4": "N4",
+  "jlpt-n3": "N3",
+  "jlpt-n2": "N2",
+  "jlpt-n1": "N1",
 };
 
 export function translationLines(entry: DictEntry): string[] {
