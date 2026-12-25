@@ -4,10 +4,11 @@ import { clearProfile, getProfile, learningStats, PROFILE_SECTIONS, saveProfile,
 import { DownloadSimple, SpeakerHigh, Trash, UploadSimple } from "@phosphor-icons/react";
 import { clearAll, exportBackup, importBackup } from "@/lib/backup";
 import { isIeltsExam } from "@/lib/papers";
-import { setSetting, useSettings } from "@/lib/settings";
-import { applyTargetExam, resolveTargetExam, TARGET_EXAMS } from "@/lib/targetExam";
-import { speak, speechSupported, useEnglishVoices } from "@/lib/speech";
+import { setSetting, setSettings, useSettings } from "@/lib/settings";
+import { applyTargetExam, resolveTargetExam, targetExamsFor } from "@/lib/targetExam";
+import { speak, speechSupported, useLangVoices } from "@/lib/speech";
 import { voiceMatchesAccent } from "@/lib/voice";
+import { LANGS, normalizeAccent, normalizeLang, profileOf, type LangCode } from "@/lib/lang";
 import { cn, downloadText } from "@/lib/utils";
 import { StickyTab } from "@/components/paper-ui";
 import { AgentModel } from "@/components/AgentModel";
@@ -110,11 +111,13 @@ function Account() {
 
 export function SettingsPage() {
   const s = useSettings();
+  const lang = normalizeLang(s.language);
+  const accent = normalizeAccent(s.accent, lang);
   const targetExam = resolveTargetExam(s);
   const isIelts = isIeltsExam(targetExam);
-  const voices = useEnglishVoices();
+  const voices = useLangVoices();
   // 发音人只列和当前口音一致的语音；换口音时旧发音人不删，切回来还在
-  const accentVoices = voices.filter((v) => voiceMatchesAccent(v.lang, s.accent));
+  const accentVoices = voices.filter((v) => voiceMatchesAccent(v.lang, accent));
   const currentVoice = s.voiceURI && accentVoices.some((v) => v.voiceURI === s.voiceURI) ? s.voiceURI : "";
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -146,15 +149,45 @@ export function SettingsPage() {
     setMsg("已清空所有数据");
   };
 
+  /** 切换学习语言：重置语言相关的备考目标/词书/口音，重载页面让全站按新语言重新初始化 */
+  const switchLanguage = async (next: LangCode) => {
+    if (next === lang) return;
+    if (!confirm(`切换到${LANGS[next].name}？切换会重载页面，并重置当前备考目标与词书。`)) return;
+    await setSettings({
+      language: next,
+      targetExam: null,
+      lastExam: null,
+      examName: "",
+      activeBook: null,
+      accent: LANGS[next].accents[0].id,
+      voiceURI: null,
+    });
+    location.reload();
+  };
+
   return (
     <div className="max-w-2xl">
       <PageHeader title="设置" />
       {!IS_PREVIEW && <Account />}
 
+      <Group title="学习语言" id="language">
+        <Row title="当前学习语言" desc="切换后全站词典、发音、备考目标与题型都按该语言呈现；切换会重载页面并重置当前备考目标与词书">
+          <Segmented
+            label="当前学习语言"
+            value={lang}
+            onChange={(v) => void switchLanguage(v === "ja" ? "ja" : "en")}
+            options={[
+              { value: "en", label: "英语" },
+              { value: "ja", label: "日语" },
+            ]}
+          />
+        </Row>
+      </Group>
+
       <Group title="备考目标" id="target">
         <Row title="唯一备考目标" desc="切换后，全站真题、专项、听力精练、口语与统计均自动聚焦该考种，并匹配对应词书">
           <div className="flex flex-wrap gap-1.5">
-            {TARGET_EXAMS.map((t) => (
+            {targetExamsFor(lang).map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -234,14 +267,11 @@ export function SettingsPage() {
         <Row title="单词口音" desc="真人录音、在线发音和浏览器语音都按它选；换口音时按新口音重新选发音人">
           <Segmented
             label="单词口音"
-            value={s.accent}
-            onChange={(v) => setSetting("accent", v === "uk" ? "uk" : "us")}
-            options={[
-              { value: "us", label: "美音" },
-              { value: "uk", label: "英音" },
-            ]}
+            value={accent}
+            onChange={(v) => setSetting("accent", v)}
+            options={profileOf(lang).accents.map((a) => ({ value: a.id, label: a.label }))}
           />
-          <Button size="icon" variant="ghost" onClick={() => speak("pronunciation")} aria-label="试听单词">
+          <Button size="icon" variant="ghost" onClick={() => speak(profileOf(lang).sampleWord)} aria-label="试听单词">
             <SpeakerHigh className="size-[18px]" />
           </Button>
         </Row>
@@ -258,7 +288,7 @@ export function SettingsPage() {
               </option>
             ))}
           </select>
-          <Button size="icon" variant="ghost" onClick={() => speak("Practice makes perfect.")} aria-label="试听">
+          <Button size="icon" variant="ghost" onClick={() => speak(profileOf(lang).sampleSentence)} aria-label="试听">
             <SpeakerHigh className="size-[18px]" />
           </Button>
         </Row>

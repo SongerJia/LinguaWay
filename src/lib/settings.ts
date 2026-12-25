@@ -1,17 +1,19 @@
 import { useMemo } from "react";
 import { db } from "./db";
 import { useCachedLiveQuery } from "./live";
+import { normalizeLang, setActiveLang, type LangCode } from "./lang";
 import type { ExamId } from "./papers";
 import type { PenNib } from "./marks";
 import type { ShutterDay } from "@/review/shutter";
 
 export interface Settings {
+  language: LangCode; // 当前学习语言：en 英语 / ja 日语（切换后重载页面）
   activeBook: string | null; // 当前词书 id
   dailyNew: number; // 每天新词数
   dailyPasses: number; // 每天背几轮：第一轮正式复习（FSRS 评分），之后每轮把今天的词快速过一遍
   autoSpeak: boolean; // 查词和背词时自动发音
   voiceURI: string | null; // 发音人（系统语音；口音和 accent 一致时才用，不一致按 accent 重新选）
-  accent: "us" | "uk"; // 发音口音：单词真人录音、在线发音和系统语音都按它选
+  accent: string; // 发音口音 id：英语 us / uk，日语 jp（见 LangProfile.accents）
   showVocabMarks: boolean; // 试卷里标出生词本里的词
   readerFontSize: number; // 试卷正文字号（px）
   targetExam: ExamId | null; // 全局唯一备考目标
@@ -58,6 +60,7 @@ export interface FocusBand {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: "en",
   activeBook: null,
   dailyNew: 20,
   dailyPasses: 3,
@@ -105,6 +108,8 @@ export function useSettings(): Settings {
     const s = { ...DEFAULT_SETTINGS };
     for (const r of rows ?? []) (s as Record<string, unknown>)[r.key] = r.value;
     if ((s.reviewMode as string) === "quiz") s.reviewMode = "recognize";
+    // 同步模块级"当前学习语言"：句键、切词、slug 等同步函数靠它分派
+    setActiveLang(normalizeLang(s.language));
     return s;
   }, [rows]);
 }
@@ -117,6 +122,7 @@ export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS };
   for (const r of await db.settings.toArray()) (s as Record<string, unknown>)[r.key] = r.value;
   if ((s.reviewMode as string) === "quiz") s.reviewMode = "recognize";
+  setActiveLang(normalizeLang(s.language));
   return s;
 }
 

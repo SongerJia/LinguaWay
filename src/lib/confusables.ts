@@ -2,6 +2,8 @@
  * 易混词（记忆树的"易混"分支）：public/dict/confusables.json 由 scripts/build_confusables.py 生成。
  * 一部分来自 Lexkite 的易混词数据集（CC BY 4.0，带区分提示和典型错句），其余是词书里拼写只差一两个字母的形近词。
  */
+import { activeProfile } from "./lang";
+
 export interface Confusable {
   word: string;
   brief: string;
@@ -13,7 +15,7 @@ type Data = { w: Record<string, [string, string, number][]>; g: [string, string,
 let cache: Promise<Data> | null = null;
 
 export async function confusablesOf(word: string): Promise<Confusable[]> {
-  cache ??= fetch("/dict/confusables.json").then((r) => (r.ok ? (r.json() as Promise<Data>) : { w: {}, g: [] }));
+  cache ??= fetch(`${activeProfile().dictBase}/confusables.json`).then((r) => (r.ok ? (r.json() as Promise<Data>) : { w: {}, g: [] }));
   cache.catch(() => (cache = null));
   const d = await cache;
   return (d.w[word.toLowerCase()] ?? []).map(([w, brief, g]) => {

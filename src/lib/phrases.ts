@@ -1,4 +1,5 @@
 import { fetchDict, loadLemma } from "./dict";
+import { activeProfile } from "./lang";
 
 /*
  * 短语（2026-11-12）：点词时认出这个词所在的短语（come up with、in terms of、make up one's mind…）。
@@ -47,7 +48,7 @@ let table: Promise<{ rows: Row[]; root: Node }> | null = null;
 
 function loadTable() {
   if (!table) {
-    table = fetchDict("/dict/phrases.json")
+    table = fetchDict(`${activeProfile().dictBase}/phrases.json`)
       .then((r) => {
         if (!r.ok) throw new Error(`短语表 ${r.status}`);
         return r.json() as Promise<{ p: Row[] }>;
@@ -77,6 +78,7 @@ const clean = (t: string) => t.toLowerCase().replace(/[’]/g, "'").replace(/^[^
  * 长的在前（come up with 先于 come up），一样长的按在试卷里出现得多的在前。最多给 max 个
  */
 export async function findPhrases(tokens: string[], at: number, max = 2): Promise<PhraseHit[]> {
+  if (!activeProfile().hasPhrases) return [];
   if (at < 0 || at >= tokens.length) return [];
   const [{ rows, root }, lemma] = await Promise.all([loadTable(), loadLemma()]);
   const raw = tokens.map(clean);
@@ -145,6 +147,7 @@ const FILLER = new Set(["a", "an", "the", "to", "of", "be", "~any", "~poss", "~r
 
 /** 含这个词的常用短语，按在试卷里出现的次数排（记忆树的"短语"分支） */
 export async function phrasesOf(word: string, max = 4): Promise<{ phrase: string; trans: string }[]> {
+  if (!activeProfile().hasPhrases) return [];
   const { rows } = await loadTable();
   const w = word.toLowerCase();
   return rows

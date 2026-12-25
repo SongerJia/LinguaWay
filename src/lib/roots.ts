@@ -1,4 +1,5 @@
 import { fetchDict } from "./dict";
+import { activeProfile } from "./lang";
 /*
  * 词根词缀层 public/dict/roots/<首字母>.json（scripts/build_roots.py 从 OpenEtymology 生成，CC BY-SA 4.0）。
  * m：语素拆分（有的词只有词源、m 为空） [写法, 中文含义, 来源注]；e：词源说明；s：同根词 [词, 简义]；b：派生词的原词（unreliable → reliable）
@@ -15,7 +16,7 @@ const shards = new Map<string, Promise<Record<string, RootInfo>>>();
 function shard(s: string) {
   let p = shards.get(s);
   if (!p) {
-    p = fetchDict(`/dict/roots/${s}.json`).then((r) => (r.ok ? (r.json() as Promise<Record<string, RootInfo>>) : {}));
+    p = fetchDict(`${activeProfile().dictBase}/roots/${s}.json`).then((r) => (r.ok ? (r.json() as Promise<Record<string, RootInfo>>) : {}));
     p.catch(() => shards.delete(s));
     shards.set(s, p);
   }
@@ -24,6 +25,7 @@ function shard(s: string) {
 
 /** 查不到、没网返回 null */
 export async function getRoots(word: string): Promise<RootInfo | null> {
+  if (!activeProfile().hasRoots) return null; // 当前语言没有词根语料（如日语）
   const key = word.trim().toLowerCase();
   if (!key || key.includes(" ")) return null;
   const s = key[0] >= "a" && key[0] <= "z" ? key[0] : "_";

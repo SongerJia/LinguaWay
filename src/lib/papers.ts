@@ -1,7 +1,18 @@
 import { PAPER_DATA_VER } from "./trans";
 
 /** 试卷数据格式，详见 docs/试卷数据格式.md */
-export type ExamId = "kaoyan1" | "kaoyan2" | "cet4" | "cet6" | "ielts-a" | "ielts-gt";
+export type ExamId =
+  | "kaoyan1"
+  | "kaoyan2"
+  | "cet4"
+  | "cet6"
+  | "ielts-a"
+  | "ielts-gt"
+  | "jlpt-n1"
+  | "jlpt-n2"
+  | "jlpt-n3"
+  | "jlpt-n4"
+  | "jlpt-n5";
 
 export const EXAMS: { id: ExamId; name: string; short: string }[] = [
   { id: "ielts-a", name: "雅思（A类学术）", short: "雅思 A" },
@@ -10,6 +21,11 @@ export const EXAMS: { id: ExamId; name: string; short: string }[] = [
   { id: "cet6", name: "大学英语六级", short: "六级" },
   { id: "kaoyan1", name: "考研英语一", short: "英语一" },
   { id: "kaoyan2", name: "考研英语二", short: "英语二" },
+  { id: "jlpt-n1", name: "JLPT N1（日语能力考）", short: "N1" },
+  { id: "jlpt-n2", name: "JLPT N2（日语能力考）", short: "N2" },
+  { id: "jlpt-n3", name: "JLPT N3（日语能力考）", short: "N3" },
+  { id: "jlpt-n4", name: "JLPT N4（日语能力考）", short: "N4" },
+  { id: "jlpt-n5", name: "JLPT N5（日语能力考）", short: "N5" },
 ];
 
 export function isIeltsExam(exam?: string | null): exam is "ielts-a" | "ielts-gt" {

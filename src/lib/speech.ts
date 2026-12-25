@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
 import { getSettings } from "./settings";
-import { ACCENT_LANG, chooseVoice, type Accent } from "./voice";
+import { chooseVoice, type Accent } from "./voice";
+import { activeProfile, accentLang, normalizeAccent, voiceLangPrefix } from "./lang";
 
 /*
  * 发音：词书里的词播提前下载好的有道真人录音（public/audio/words，scripts/fetch_word_audio.py 下载），
  * 其他词和短句在线播有道发音（playYoudao），没网时才用浏览器自带的语音合成。
  */
 
-/** 录音文件名：小写，字母数字以外的字符换成 _（和下载脚本里的 slug 一致） */
-export const wordSlug = (word: string) =>
-  word
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+/** 录音文件名 slug：按当前语言规范化（英语只留小写字母数字，日语保留假名汉字；和下载脚本的 slug 一致） */
+export const wordSlug = (word: string) => activeProfile().audioSlug(word);
 
 let recorded: Promise<Record<Accent, Set<string>>> | null = null;
 
@@ -58,7 +55,7 @@ async function playRecording(text: string, accent: Accent, rate: number, alive: 
   const sets = await recordedWords();
   if (!alive()) return false; // 等录音表的时候又点了别的词：这次别再出声
   // 只播所选口音的录音；没有就走在线/系统语音，不能静默换成另一种口音
-  if (!sets[accent].has(slug)) return false;
+  if (!sets[accent]?.has(slug)) return false;
   return playUrl(`/audio/words/${accent}/${slug}.mp3`, rate, 0, owner);
 }
 
@@ -95,6 +92,25 @@ export function useEnglishVoices() {
   return voices;
 }
 
+/** 当前学习语言的系统语音（英语 en-*，日语 ja-*） */
+export function langVoices(): SpeechSynthesisVoice[] {
+  if (!speechSupported()) return [];
+  const prefix = voiceLangPrefix();
+  return speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(prefix));
+}
+
+export function useLangVoices() {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(langVoices);
+  useEffect(() => {
+    if (!speechSupported()) return;
+    const update = () => setVoices(langVoices());
+    speechSynthesis.addEventListener("voiceschanged", update);
+    update();
+    return () => speechSynthesis.removeEventListener("voiceschanged", update);
+  }, []);
+  return voices;
+}
+
 /** 第一次点发音时 Chrome 的 getVoices() 可能还是空的：等 voiceschanged，最多 1 秒；只等一次 */
 let voicesWait: Promise<void> | null = null;
 function voicesReady(timeout = 1000) {
@@ -113,7 +129,7 @@ function voicesReady(timeout = 1000) {
 }
 
 function pickVoice(uri: string | null, accent: Accent) {
-  return chooseVoice(englishVoices(), uri, accent);
+  return chooseVoice(langVoices(), uri, accent);
 }
 
 let seq = 0; // 每点一次发音加一：异步试播期间又点了别的词，这次就不再出声
@@ -125,13 +141,15 @@ export async function speak(text: string, rate = 0.9) {
   const mine = ++seq;
   const s = await getSettings();
   if (mine !== seq) return;
-  // 备份/旧数据里的口音值只可能是 us/uk，兜底按美音，别让发音整个失效
+  const profile = activeProfile();
+  // 备份/旧数据里的口音值可能不属于当前语言，按该语言第一个口音兜底，别让发音整个失效
   const voiceURI = s.voiceURI;
-  const accent: Accent = s.accent === "uk" ? "uk" : "us";
+  const accent: Accent = normalizeAccent(s.accent);
   if (speechSupported()) speechSynthesis.cancel();
-  if (/^[a-z][a-z.'\- ]*$/i.test(text) && (await playRecording(text, accent, rate, () => mine === seq, mine))) return;
+  // 真人录音、有道在线发音都是英语专有的来源；日语等其他语言直接走系统语音合成
+  if (profile.recording && /^[a-z][a-z.'\- ]*$/i.test(text) && (await playRecording(text, accent, rate, () => mine === seq, mine))) return;
   if (mine !== seq) return;
-  if (await playYoudao(text, accent, rate, mine)) return;
+  if (profile.youdaoSpeak && (await playYoudao(text, accent, rate, mine))) return;
   if (mine !== seq || !speechSupported()) return;
   player?.pause();
   await voicesReady();
@@ -139,7 +157,7 @@ export async function speak(text: string, rate = 0.9) {
   const u = new SpeechSynthesisUtterance(text);
   const voice = pickVoice(voiceURI, accent);
   if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? ACCENT_LANG[accent];
+  u.lang = voice?.lang ?? accentLang(accent);
   u.rate = rate;
   speechSynthesis.speak(u);
 }

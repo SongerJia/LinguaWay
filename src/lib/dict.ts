@@ -1,4 +1,5 @@
 import { glossCached } from "./contextSense";
+import { activeProfile } from "./lang";
 import { db } from "./db";
 import { pickSense } from "./senseMatch";
 import { findGloss, findTrans, loadGloss, loadTrans } from "./trans";
@@ -54,27 +55,31 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 function shardOf(word: string) {
-  const s = word[0];
-  return s >= "a" && s <= "z" ? s : "_";
+  // 分片规则按当前语言（英语 a–z / _，日语按首字符码位分桶）
+  return activeProfile().shardOf(word);
 }
 
 function loadShard(s: string) {
   let p = shardCache.get(s);
   if (!p) {
-    p = getJson<Record<string, DictEntry>>(`/dict/shards/${s}.json`);
+    p = getJson<Record<string, DictEntry>>(`${activeProfile().dictBase}/shards/${s}.json`);
     p.catch(() => shardCache.delete(s));
     shardCache.set(s, p);
   }
   return p;
 }
 
-export const CORE_DICT_URL = "/dict-core.json?v=20261204d";
+/** 当前语言的核心释义文件地址（英语沿用仓库根的 /dict-core.json；日语等放 <dictBase>/core.json） */
+export function coreDictUrl(): string {
+  return `${activeProfile().coreDictUrl}?v=20261204d`;
+}
 
 let corePromise: Promise<Record<string, CoreMeaningItem>> | null = null;
 export function loadCore(): Promise<Record<string, CoreMeaningItem>> {
   if (!corePromise) {
-    corePromise = getJson<Record<string, CoreMeaningItem>>(CORE_DICT_URL)
-      .catch(() => getJson<Record<string, CoreMeaningItem>>("/dict/core.json?v=20261204d"))
+    const profile = activeProfile();
+    corePromise = getJson<Record<string, CoreMeaningItem>>(coreDictUrl())
+      .catch(() => getJson<Record<string, CoreMeaningItem>>(`${profile.dictBase}/core.json?v=20261204d`))
       .catch(() => {
         corePromise = null;
         return {};
@@ -85,7 +90,7 @@ export function loadCore(): Promise<Record<string, CoreMeaningItem>> {
 
 export function loadLemma() {
   if (!lemmaPromise) {
-    lemmaPromise = getJson<Record<string, string>>("/dict/lemma.json");
+    lemmaPromise = getJson<Record<string, string>>(`${activeProfile().dictBase}/lemma.json`);
     lemmaPromise.catch(() => (lemmaPromise = null));
   }
   return lemmaPromise;
@@ -264,11 +269,20 @@ function americanize(w: string): string[] {
 const CONTRACTION: Record<string, string> = { "n't": "not", "'ll": "will", "'d": "would / had", "'re": "are", "'ve": "have", "'m": "am" };
 const IRREGULAR_NT: Record<string, string> = { wo: "will", ca: "can", sha: "shall", ai: "am" };
 
+/** 查词入口：词典数据缺失（比如日语词典还没构建）或网络异常时当作查不到，不把异常抛给界面 */
+export async function lookup(raw: string): Promise<LookupResult | null> {
+  try {
+    return await lookupInner(raw);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 查词：先查原词，再按词形还原表和规则找原形；还查不到的，试英式拼写、缩写；
  * 连字符复合词整体查不到就分开查（gallery-going：gallery + going，以前只给 gallery）
  */
-export async function lookup(raw: string): Promise<LookupResult | null> {
+async function lookupInner(raw: string): Promise<LookupResult | null> {
   const query = raw.trim().replace(/[’]/g, "'").toLowerCase();
   if (!query) return null;
   const plain = await lookupPlain(query);
@@ -295,7 +309,8 @@ export async function lookup(raw: string): Promise<LookupResult | null> {
 }
 
 async function lookupPlain(query: string): Promise<LookupResult | null> {
-  const lemmaMap = await loadLemma();
+  // 词形表可能缺（如日语词典还没建词形表）：读不到当空表，只查原词
+  const lemmaMap: Record<string, string> = await loadLemma().catch(() => ({}));
   const base = lemmaMap[query];
   if (base) {
     const entry = await getEntry(base);
@@ -313,7 +328,7 @@ async function lookupPlain(query: string): Promise<LookupResult | null> {
 /** 只做词形还原，不加载释义（用于标记生词） */
 export async function toLemma(raw: string): Promise<string> {
   const q = raw.toLowerCase().replace(/[’]/g, "'");
-  const map = await loadLemma();
+  const map = await loadLemma().catch(() => ({} as Record<string, string>));
   return map[q] ?? q;
 }
 
@@ -360,9 +375,11 @@ let bookMetaCache: Promise<BookInfo[]> | null = null;
 export function loadBookMeta(): Promise<BookInfo[]> {
   if (!bookMetaCache) {
     bookMetaCache = (async () => {
-      const meta = await getJson<{ books: BookInfo[] }>("/dict/meta.json");
+      const profile = activeProfile();
+      const meta = await getJson<{ books: BookInfo[] }>(`${profile.dictBase}/meta.json`);
       const books = [...meta.books];
-      if (!books.some((b) => b.id === "ielts")) {
+      // 雅思词书的兜底是英语特有的
+      if (profile.code === "en" && !books.some((b) => b.id === "ielts")) {
         try {
           const ieltsEntries = await loadBook("ielts");
           if (Array.isArray(ieltsEntries) && ieltsEntries.length > 0) {
@@ -373,9 +390,10 @@ export function loadBookMeta(): Promise<BookInfo[]> {
         }
       }
       return books;
-    })();
-    bookMetaCache.catch(() => {
+    })().catch(() => {
+      // 该语言的词书数据还没构建（或网络异常）：当作没有词书，不把异常抛给页面
       bookMetaCache = null;
+      return [] as BookInfo[];
     });
   }
   return bookMetaCache;
@@ -385,7 +403,7 @@ const bookCache = new Map<string, Promise<DictEntry[]>>();
 export function loadBook(id: string): Promise<DictEntry[]> {
   let p = bookCache.get(id);
   if (!p) {
-    p = Promise.all([getJson<DictEntry[]>(`/dict/books/${id}.json`), loadCore()]).then(([list, coreMap]) =>
+    p = Promise.all([getJson<DictEntry[]>(`${activeProfile().dictBase}/books/${id}.json`), loadCore()]).then(([list, coreMap]) =>
       list.map((e) => {
         const c = coreMap[e.w.toLowerCase()];
         return c ? { ...e, k: c.m, n: c.n } : e;
@@ -402,13 +420,22 @@ export function loadBook(id: string): Promise<DictEntry[]> {
  * 只下载不解析（进 Service Worker / 浏览器缓存），点词时就不用现等网络。一个接一个取，不和原卷抢带宽
  */
 export async function warmDict(words: string[], signal: AbortSignal) {
+  const profile = activeProfile();
   const count = new Map<string, number>();
   for (const w of words) {
     const s = shardOf(w.toLowerCase());
     if (s !== "_") count.set(s, (count.get(s) ?? 0) + 1);
   }
   const letters = [...count].sort((a, b) => b[1] - a[1]).map(([s]) => s);
-  const urls = ["/dict/lemma.json", CORE_DICT_URL, "/dict/phrases.json", ...letters.flatMap((s) => [`/dict/shards/${s}.json`, `/dict/roots/${s}.json`])];
+  const urls = [
+    `${profile.dictBase}/lemma.json`,
+    coreDictUrl(),
+    ...(profile.hasPhrases ? [`${profile.dictBase}/phrases.json`] : []),
+    ...letters.flatMap((s) => [
+      `${profile.dictBase}/shards/${s}.json`,
+      ...(profile.hasRoots ? [`${profile.dictBase}/roots/${s}.json`] : []),
+    ]),
+  ];
   for (const u of urls) {
     if (signal.aborted) return;
     // 低优先级：点词、翻页的请求先走

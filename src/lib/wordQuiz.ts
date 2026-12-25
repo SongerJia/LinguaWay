@@ -1,3 +1,5 @@
+import { activeProfile } from "./lang";
+
 export interface ExamExample {
   /** 真题原句 */
   s: string;
@@ -23,7 +25,7 @@ export async function getExamExample(word: string): Promise<ExamExample | null> 
   const s = letterShard(key);
   let p = exShardCache.get(s);
   if (!p) {
-    p = fetch(`/dict/examples/${s}.json`)
+    p = fetch(`${activeProfile().dictBase}/examples/${s}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<Record<string, ExamExample>>) : {}))
       .catch(() => {
         exShardCache.delete(s);

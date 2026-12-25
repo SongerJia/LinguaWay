@@ -9,7 +9,7 @@ import {
   applyTargetExam,
   inferExamFromName,
   resolveTargetExam,
-  TARGET_EXAMS,
+  targetExamsFor,
 } from "@/lib/targetExam";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +110,7 @@ export function TargetExamModal({
       }
     >
       <div className="mt-3 space-y-1.5">
-        {TARGET_EXAMS.map((item) => {
+        {targetExamsFor(settings.language).map((item) => {
           const active = picked === item.id;
           return (
             <button
