@@ -1,0 +1,129 @@
+name: Android APK
+
+# 触发方式：
+#   1) Actions 页面手动 Run workflow，可选 build_type = debug / release
+#   2) push 形如 android-v0.1.0 的 tag → 按 release 构建
+#
+# release 构建需要仓库 secrets（与 Tauri 官方文档同名）：
+#   ANDROID_KEY_BASE64   keystore 文件的 base64（base64 -i keystore.jks）
+#   ANDROID_KEY_ALIAS    keystore 的 key alias
+#   ANDROID_KEY_PASSWORD keystore 与 key 的密码
+# 没配 secrets 时照样可以手动跑 debug 构建（debug 签名，可直接安装试玩）。
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Build type（release 需要 Android 签名 secrets）"
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+  push:
+    tags:
+      - "android-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve build type
+        id: build
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "type=${{ inputs.build_type }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "type=release" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # 生成的 Android 工程是 compileSdk/targetSdk 37、gradle 9.9.2、AGP 9.5.2，NDK 用 27.0.12077973
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.0.12077973"
+
+      - name: Export NDK_HOME
+        run: echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Decode Android keystore (release only)
+        if: steps.build.outputs.type == 'release'
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEY_BASE64" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release build requires repository secrets ANDROID_KEY_BASE64, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (or run the workflow with build_type=debug)."
+            exit 1
+          fi
+          echo "$ANDROID_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          {
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "password=$ANDROID_KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/keystore.jks"
+          } > src-tauri/gen/android/keystore.properties
+
+      - name: Build debug APK
+        if: steps.build.outputs.type == 'debug'
+        run: npx tauri android build --apk --debug --target aarch64
+
+      - name: Build release APK
+        if: steps.build.outputs.type == 'release'
+        run: npx tauri android build --apk --target aarch64
+
+      - name: List APK outputs
+        run: find src-tauri/gen/android/app/build/outputs -name '*.apk' -printf '%p  %k KB\n'
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cetpath-android-${{ steps.build.outputs.type }}
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
