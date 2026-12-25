@@ -3,6 +3,10 @@ import json
 import pathlib
 import sys
 
+# Windows CI runner 的 stdout 默认是 cp1252，直接 print 中文会 UnicodeEncodeError
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 root = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root / "server"))
 import agent_server as a  # noqa: E402
