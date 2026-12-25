@@ -1,0 +1,77 @@
+name: Windows Release
+
+# 触发方式：
+#   1) Actions 页面手动 Run workflow（默认上传到 cetpath-v0.1.0）
+#   2) 推 cetpath-v* 标签
+#
+# 流水线自己下载开源词典原料并构建（ECDICT + Tomoshi），再 tauri build，
+# 最后用 gh 把安装包上传/覆盖到对应 GitHub Release。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要上传到的 Release tag"
+        required: true
+        default: "cetpath-v0.1.0"
+  push:
+    tags:
+      - "cetpath-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Download dictionary sources (ECDICT + Tomoshi)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path data/raw/ecdict, data/raw/tomoshi | Out-Null
+          curl.exe -sS -L --retry 3 -o data/raw/ecdict/ecdict.csv https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+          curl.exe -sS -L --retry 3 -o data/raw/tomoshi/tomoshi-dict-open.db.zst https://github.com/tomoshi-app/tomoshi-dict-data/releases/download/v2026-11-16/tomoshi-dict-open.db.zst
+
+      - name: Build dictionaries
+        run: |
+          npm run build:dict
+          npm run build:dict:ja
+
+      - name: Build Windows bundles (Tauri)
+        run: npx tauri build
+
+      - name: Upload installers to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe"
+          $msi = Get-ChildItem "src-tauri/target/release/bundle/msi/*.msi"
+          Write-Host "Uploading to $env:TAG : $($nsis.Name) / $($msi.Name)"
+          gh release upload $env:TAG $nsis.FullName $msi.FullName --clobber --repo ${{ github.repository }}
