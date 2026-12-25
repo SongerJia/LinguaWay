@@ -4,11 +4,11 @@ import { clearProfile, getProfile, learningStats, PROFILE_SECTIONS, saveProfile,
 import { DownloadSimple, SpeakerHigh, Trash, UploadSimple } from "@phosphor-icons/react";
 import { clearAll, exportBackup, importBackup } from "@/lib/backup";
 import { isIeltsExam } from "@/lib/papers";
-import { setSetting, setSettings, useSettings } from "@/lib/settings";
+import { setSetting, useSettings } from "@/lib/settings";
 import { applyTargetExam, resolveTargetExam, targetExamsFor } from "@/lib/targetExam";
 import { speak, speechSupported, useLangVoices } from "@/lib/speech";
 import { voiceMatchesAccent } from "@/lib/voice";
-import { LANGS, normalizeAccent, normalizeLang, profileOf, type LangCode } from "@/lib/lang";
+import { LANGS, normalizeAccent, normalizeLang, profileOf, storeLang, type LangCode } from "@/lib/lang";
 import { cn, downloadText } from "@/lib/utils";
 import { StickyTab } from "@/components/paper-ui";
 import { AgentModel } from "@/components/AgentModel";
@@ -149,19 +149,19 @@ export function SettingsPage() {
     setMsg("已清空所有数据");
   };
 
-  /** 切换学习语言：重置语言相关的备考目标/词书/口音，重载页面让全站按新语言重新初始化 */
-  const switchLanguage = async (next: LangCode) => {
+  /**
+   * 切换学习语言：每种语言使用独立的学习库（生词、进度、设置互不覆盖），
+   * 只记下当前语言并重载页面，让全站按新语言重新打开对应的库、词典与题型。
+   */
+  const switchLanguage = (next: LangCode) => {
     if (next === lang) return;
-    if (!confirm(`切换到${LANGS[next].name}？切换会重载页面，并重置当前备考目标与词书。`)) return;
-    await setSettings({
-      language: next,
-      targetExam: null,
-      lastExam: null,
-      examName: "",
-      activeBook: null,
-      accent: LANGS[next].accents[0].id,
-      voiceURI: null,
-    });
+    if (
+      !confirm(
+        `切换到${LANGS[next].name}？切换会重载页面。每种语言有独立的学习记录，原有${LANGS[lang].name}数据不会丢失，切回来还在。`,
+      )
+    )
+      return;
+    storeLang(next);
     location.reload();
   };
 
@@ -171,11 +171,11 @@ export function SettingsPage() {
       {!IS_PREVIEW && <Account />}
 
       <Group title="学习语言" id="language">
-        <Row title="当前学习语言" desc="切换后全站词典、发音、备考目标与题型都按该语言呈现；切换会重载页面并重置当前备考目标与词书">
+        <Row title="当前学习语言" desc="切换后全站词典、发音、备考目标与题型都按该语言呈现；每种语言有独立的学习记录，切换会重载页面，不会清掉另一种语言的数据">
           <Segmented
             label="当前学习语言"
             value={lang}
-            onChange={(v) => void switchLanguage(v === "ja" ? "ja" : "en")}
+            onChange={(v) => switchLanguage(v === "ja" ? "ja" : "en")}
             options={[
               { value: "en", label: "英语" },
               { value: "ja", label: "日语" },
@@ -337,9 +337,9 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.1.0（单机版）</p>
+          <p>语之道 v0.2.0（单机版）</p>
           <p>
-            词典数据来自{" "}
+            英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">
               ECDICT
             </a>
@@ -347,8 +347,20 @@ export function SettingsPage() {
             <a className="text-primary hover:underline" href="https://github.com/openetymology/OpenEtymology" target="_blank" rel="noreferrer">
               OpenEtymology
             </a>
-            （CC BY-SA 4.0）；记忆算法使用 FSRS。
+            （CC BY-SA 4.0）。
           </p>
+          <p>
+            日语词典数据基于{" "}
+            <a className="text-primary hover:underline" href="https://github.com/scriptin/jmdict-simplified" target="_blank" rel="noreferrer">
+              JMdict
+            </a>
+            （© Electronic Dictionary Research and Development Group，CC BY-SA 4.0），经{" "}
+            <a className="text-primary hover:underline" href="https://github.com/Y1Z-TOMORROW/Tomoshi" target="_blank" rel="noreferrer">
+              Tomoshi
+            </a>
+            整理；JLPT 等级标注来自 yomitan-jlpt-vocab。
+          </p>
+          <p>日语例句为内置教学例句，AI 生成内容仅供参考。记忆算法使用 FSRS。</p>
           <p>标"示例"的试卷是按真题题型原创的模拟题，只用于演示功能。</p>
         </div>
       </Group>

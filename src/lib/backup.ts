@@ -1,5 +1,6 @@
 import { clearStudioData, readStudioProgressRaw, writeStudioProgressRaw, type StudioProgress } from "@/studio/storage";
 import { db } from "./db";
+import { getActiveLang, LANGS } from "./lang";
 import { savePreviewModel } from "./preview";
 
 const TABLES = [
@@ -27,6 +28,7 @@ export async function exportBackup() {
   return {
     app: "yingyu-zhidao",
     version: 2,
+    language: getActiveLang(),
     exportedAt: new Date().toISOString(),
     tables,
     studioProgress: readStudioProgressRaw(),
@@ -34,8 +36,21 @@ export async function exportBackup() {
 }
 
 export async function importBackup(json: unknown) {
-  const data = json as { app?: string; tables?: Record<string, unknown[]>; studioProgress?: Partial<StudioProgress> };
+  const data = json as {
+    app?: string;
+    language?: string;
+    tables?: Record<string, unknown[]>;
+    studioProgress?: Partial<StudioProgress>;
+  };
   if (data?.app !== "yingyu-zhidao" || !data.tables) throw new Error("这不是语之道的备份文件");
+  // 每种语言有独立的本地库：旧备份没有 language 字段，按英语处理
+  const backupLang = data.language === "ja" ? "ja" : "en";
+  const currentLang = getActiveLang();
+  if (backupLang !== currentLang) {
+    throw new Error(
+      `这是${LANGS[backupLang].name}的备份，当前学习语言是${LANGS[currentLang].name}。请先在设置里切换到${LANGS[backupLang].name}再导入。`,
+    );
+  }
   await db.transaction("rw", TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear();

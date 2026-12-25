@@ -20,6 +20,12 @@ out = {
     "ieltsWords": a._IELTS_WORDS,
     "kaoyanGuides": a.KAOYAN_GUIDES,
     "kaoyanWords": a._KAOYAN_WORDS,
+    # 日语（JLPT）提示词：前端按请求 lang 选这套
+    "jaSystem": a.JA_SYSTEM,
+    "jaLongGuide": a.JA_LONG_GUIDE,
+    "jaGuides": a.JA_GUIDES,
+    "jaWords": a._JA_WORDS,
+    "jaRemember": a.JA_REMEMBER,
     "remember": a.REMEMBER,
     "tools": a.TOOLS,
 }

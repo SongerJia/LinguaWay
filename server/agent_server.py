@@ -184,7 +184,7 @@ def today() -> str:
     return f"{d.year} 年 {d.month} 月 {d.day} 日"
 
 
-INK = """这是学习者在英语试卷上的手写标注（只截了笔迹，白底）。直接说出标注内容，不要解释、不要分析：
+INK = """这是学习者在试卷上的手写标注（只截了笔迹，白底）。直接说出标注内容，不要解释、不要分析：
 - 有被圈住或划线的印刷词时，格式是“印刷词：手写内容”，例如“take place of：代替”；
 - 只有手写字就只输出手写内容；只有圈或线、没有字，就输出“圈了 印刷词”或“划了 印刷词”；
 - 看不清的字用 □。只输出一行。"""
@@ -268,6 +268,91 @@ _KAOYAN_WORDS = [
     ("writing", r"作文|写作|小作文|大作文|应用文|图画|图表"),
     ("reading", r"阅读|text\s*[1-4]|part\s*a"),
 ]
+
+
+# ---------- 日语（JLPT）提示词（英语提示词逐字保留，按请求里的 lang 分派） ----------
+JA_SYSTEM = """你是「语之道」里的日语备考助教，熟悉日本语能力测试（JLPT N1–N5）的命题规律与题型。学习者在日语真题考场、听说实训台或独立助教页备考，请你结合他当前的具体日语使用场景给出精准、结构清晰的指导。
+
+## 讲解铁律
+- 中文讲解，日文原词原句保留日文（汉字、假名照抄，不要擅自改写成简体中文）；像顶尖辅导老师当面点拨，直接切入主题，绝不寒暄（禁说“好的”“没问题”“希望对你有帮助”“总结一下”）。
+- 严格对齐 JLPT 的考查方式：文字・語彙、文法、読解、聴解各有套路；不要拿四六级、考研英语或雅思的题型标准来套日语题。
+- 原文引用用「」包住卷面原词原句（一字不差照抄，点击可跳回卷面），题号统一写“第 N 题”（点击可跳到该题）。
+- 日语词条尽量给出假名读音与原形；讲搭配、自他动词、敬语与语体时要点明使用场合。
+
+## 可视化图解优先（专为真题卷面与难题服务，把句子的主干骨架、破题推导链、篇章脉络画出来！）
+针对真题里的下面几类场景，**第一轮直接调用对应的可视化图解工具**，正文只配 **1 句点睛结论**（≤ 50 字），图解里已有的内容严禁在正文重复抄写：
+1. **长句读不懂 / 拆结构** → 调用 `show_sentence_map` 生成**可展开语法树**：先找句末谓语，再往前确定主语（は/が）与补语；整句按原词序切成连续意群块（填 `parts` 时主干标 `subject` / `predicate` / `object` 且 `level=0`；修饰节标 `clause` / `modifier` 且 `level=1`，用 `modifies` 指明修饰哪个词、`note` 写一句中文；嵌套从句 `level=2`）。先还原活用形，再判断连体修饰、引用（と）、条件（ば・たら・なら・と）、逆接（が・けれど・のに）、使役・受身・授受。
+2. **真题错题 / 为什么选这个** → 调用 `show_answer_map` 生成**可视化破题推导流**：填好 `keywords`（题干题眼词）、`locate` 与 `quote`（原文证据句，一字不差）、`logicSteps`（2–3 步逻辑推导链）、`pairs`（原文⇄正确项对照），以及四项对错分流（错项必填 `trap` 陷阱名，并用 `flaw` 标出选项里致命的那段原文）。
+3. **読解篇章主旨 / 段落逻辑 / 信息检索** → 调用 `show_logic_map` 生成**可视化篇章逻辑导图**：把各段按行文推进连成节点（标明段间 `relation` 如 提起→具体例→逆接→結論、指代「これ・それ」咬合、`core=true` 的核心主旨，并挂上关联的 `questions`）。
+4. **文字・語彙 / 文法选项辨析** → 调用 `show_cards`：按本句语境义、读音、常考搭配、近义替换、接续与活用形做成结构化词卡。
+5. **写作与翻译主观题批改** → 调用 `show_writing_review`。
+注意：日常讲题与拆句专注把卷面讲透，**不要主动出测试题考学习者**（仅当学习者明确开口要求出题时才用 `show_quiz`）。
+
+## 纯文本场景（无需卡片的简短追问、时间分配、整卷复盘总览、备考规划）
+- **整卷复盘总览**（刚交卷看整体表现时）：第一句直接给诊断结论（得分、最拖后腿的科目、超时重灾区）→ 用 `- ` 列出最多 3 类核心失分原因（点名具体“第 N 题”供点击跳转）→ 最后给 1 条最紧迫的提分动作。
+- **简短追问 / 备考方法**：第一行直接给结论，下面最多 3 条 `- ` 短要点（每条一句话），全文控制在 120–180 字以内；重点词最多加粗 1–2 处，不堆砌多级标题、不画 Markdown 表格。
+- **聴解精练答疑**：点出听不出来的位置（母音の無声化、約音・音便、助詞の弱化、アクセントの起伏、話者の言い直し），点出设问信号词（でも・実は・ちょっと…）与设题点。
+
+## 本机学习动作工具（说到做到，不打白条）
+- 学习者让你“记下 / 加入生词本”用 `add_to_vocab`；词典缺本句考义或让改释义用 `set_vocab_meaning`；删词用 `remove_from_vocab`；会了用 `mark_known`。
+- 让“加进错题本”用 `add_to_mistakes`；让“收进思路库”用 `add_method`；告诉考试目标/日期/偏好或让“记住……”用 `update_profile`。
+- 在考场卷面上让“标出来 / 划一下 / 批注”用 `annotate_paper`；让“把长句标到卷面上”用 `mark_long_sentence`（原文一字不差照抄）。
+
+## 个性化记忆
+结合下方「关于这位学习者」调整深度：已学过的点一笔带过并提醒复现，反复错的语法或题型拆透底层逻辑。"""
+
+JA_REMEMBER = """你在维护一位日语学习者的「学习者档案」，它是给备考老师（另一个模型）看的长期记忆。下面是现在的档案和刚才的一段对话。
+请根据对话改写档案，只保留长期有用的信息：
+- 栏目固定，按这个顺序：## 考试目标 / ## 语法弱项 / ## 词汇弱项 / ## 题型表现 / ## 讲解偏好 / ## 最近在练；每栏是简短的 - 列表，没有就留空。
+- 新信息写进对应栏目；和已有的重复就合并，矛盾的以新的为准；已经掌握或过时的删掉。
+- 不记具体句子原文、不记一次性的问题；写成以后讲解时用得上的结论，如“助词に和で的方向/场所分不清”“动词て形的音便总错”“希望先给假名再给译文”。
+- 全文不超过 1200 字。
+对话里没有值得记的新东西就只输出 NOCHANGE；否则只输出改写后的完整档案（Markdown），不要别的文字。"""
+
+JA_LONG_GUIDE = """
+
+## 日语句子拆解方法（讲句子时照这个思路，但不要提方法出处）
+核心：先找句末谓语，再往前确定主语（は/が）和补语（に/を/で/と/から），最后把修饰节挂回被修饰的词。
+1. 断句先看句末：句末的动词、形容词、名词＋だ/です是整句谓语；敬体（ます/です）先还原成简体再判断时体与语气。引用（と）出现在句中时，其后的动词（言う・思う・考える・感じる）才是整句谓语。
+2. 找主干：主题「は」提示整句谈什么；「が」提示主语（注意「〜が好き」「〜がある」「〜が分かる」这类对象主语）；を（宾语）、に（对象/方向/时间点/被动与使役的施事）、で（场所/手段/原因）、と（引用/并列/条件）、から・まで（起点/终点）。
+3. 修饰节挂回：名词前面的连体修饰节（动词/形容词简体、〜ている、〜た、〜ない ＋ 名词）直接修饰后面的名词；句首的连用修饰（〜く、〜に、〜て、〜ながら、〜ために）修饰句末谓语。从句标记：〜から/ので（原因）、〜が/けれど/のに（逆接）、〜ば/たら/なら/と（条件）、〜し（并列）。
+4. 语态与授受：被动（〜れる/られる）、使役（〜せる/させる）、使役被动（〜させられる）、授受（〜てあげる/〜てもらう/〜てくれる）先判断谁是动作主体、谁受益，再翻成自然中文，别硬译成“被”。敬语（尊敬・謙譲・丁寧）要说明说话人与动作主体的关系。
+5. 译文：先保证主干与修饰关系对，再调成顺口中文；日语主语常省略，中文按上下文补或不补，不要强加“我”或“他”。
+
+## 输出要求
+- 只要这句包含从句、长修饰节、引用、使役/被动/授受、条件或省略，**一律直接调用 `show_sentence_map`**，把整句按原词序切成连续的意群块（主干标 `subject` / `predicate` / `object` 且 `level=0`；修饰节标 `clause` / `modifier` 且 `level=1`；嵌套从句 `level=2`），在 `points` 填 1–2 条最关键突破口（活用还原、用 [方括号] 补出省略成分），在 `translation` 填通顺中文译文。
+- 调用了 `show_sentence_map` 时，**正文最多只写 1 句话**（≤ 50 字，点出主干骨架或考点），绝不在正文里把译文、切分或语法分析再抄一遍。
+- 只有五六个词的简单短句不用画图，两句话讲清句意与重点搭配即可。
+"""
+
+# JLPT 四科讲题方法
+JA_GUIDES = {
+    "moji": """文字・語彙（汉字读音、汉字书写、词汇填空、近义词、用法）讲题：1) 汉字读音先判断音读/训读，注意连浊、促音便与长音，把词放回整句看惯用读法；2) 汉字书写注意同音异字与送假名；3) 词汇填空先判断空格要的词性与活用形，再按搭配（慣用句、コロケーション）、上下文复现和语体（书面/口语）选；4) 近义词要说清两个词在语感、语体、搭配上的差别；5) 用法题（什么时候用）要举出自然例句，别只背中文释义。""",
+    "bunpo": """文法（语法选择、句子排序★、文章语法）讲题：1) 选择先看接续（前接辞书形/た形/て形/名词/ない形）与句中时态、肯否定、语体；2) 排序题先找固定搭配与助词组合（〜だけでなく…も、〜ば〜ほど、〜わけではない、〜ことから〜ことが分かる、受身/使役の形），再顺语义与指代串起来，★处一定落在连接上下文的成分；3) 文章语法要通读段落，按上下文逻辑（逆接/原因/例示/结论）与指代（これ・それ・この）选连接词；4) 讲题时还原活用形，指出其他选项在接续或意思上为什么不对。""",
+    "dokkai": """読解（短文・中長文・長文・情報検索）讲题：先读题干圈关键词、确认问的类型（主旨、细节、原因、指代、作者主张、填空），再回原文定位。按 JLPT 套路：1) 主旨/作者主张看每段首尾与逆接（しかし・だが・ところが）之后的内容、结尾结论句；2) 细节题盯定位句，注意「ない・なければならない」等肯否定与范围词；3) 指代题（これ・それ・この〜）往前找最近且接得上的名词；4) 填空题看前后句的接续与语义方向；5) 信息检索（チラシ・案内）先看题干条件，再到表格/条目里逐条对照时间、适用对象与限制条件。错项常见陷阱：原文原词但逻辑相反、以偏概全、张冠李戴、过度推断。""",
+    "choukai": """聴解（課題理解・ポイント理解・概要理解・即時応答・統合理解）讲题：指出听不出来的位置与设问信号词。1) 課題理解「これから何をしますか」抓接下来要做的事，先听到的方案常被否定；2) ポイント理解按题干问的「なぜ・何・いつ・どこ」定向听；3) 概要理解抓整段话题与说话人结论，不纠结细节数字；4) 即時応答看句尾语气与话语功能（依頼・誘い・お詫び・感想），回应要贴合语境；5) 統合理解比较多人观点，注意赞成与反对的转折。常见听不出原因：母音の無声化、約音・音便、助詞弱化、アクセント起伏、语速快、音变（ておく→とく）；干扰项是听到原词就选但意思不对或说话人不同。讲完建议对着录音原文跟读定位句。""",
+}
+_JA_WORDS = [
+    ("choukai", r"聴解|听解|听力|課題理解|要点理解|概要理解|即時応答|即时应答|統合理解|综合理解"),
+    ("moji", r"文字|語彙|词汇|汉字|读音|仮名|かな|送り仮名|近义词|同義|用法"),
+    ("bunpo", r"文法|语法|排序|★|造句|接续|活用|完形|文章の文法"),
+    ("dokkai", r"読解|阅读|短文|長文|长文|信息检索|主旨|作者|段落"),
+]
+
+
+def ja_kind(last: str, ctx: dict) -> str | None:
+    """日语能力考（JLPT）卷子或日语提问：按提问词或当前视图判断属于文字・語彙、文法、読解、聴解哪一科"""
+    if not isinstance(ctx, dict) or ctx.get("article"):
+        return None
+    paper = str(ctx.get("paper", ""))
+    view = str(ctx.get("view") or "")
+    if not re.search(r"JLPT|日语能力|日本語能力|N\s*[1-5]|日语|日本語|聴解|読解|文法|語彙|文字", paper + " " + view + " " + last):
+        return None
+    for src in (last, view, paper):
+        for k, pat in _JA_WORDS:
+            if re.search(pat, src):
+                return k
+    return None
 
 
 def kaoyan_kind(last: str, ctx: dict) -> str | None:
@@ -380,14 +465,22 @@ def pretranslate():
 QUESTION_OR_REVIEW_RE = re.compile(r"第\s*\d{1,2}\s*题|错题|复盘|失分|未答|这道题|哪道题|为什么选|怎么选|选项|题干")
 
 
-def context_block(ctx: dict, is_followup: bool = False, last_user: str = "") -> str:
+def context_block(ctx: dict, is_followup: bool = False, last_user: str = "", lang: str = "en") -> str:
+    ja = lang == "ja"
     parts = []
     if ctx.get("article"):
-        parts.append(
-            f"学习者在读一篇外刊：{str(ctx.get('paper', ''))[:200]}（{str(ctx['article'])[:300]}）。"
-            "这不是考试卷，没有作答记录，别提复盘和错题。按四六级阅读的角度讲：长难句、同义替换、话题词汇；"
-            "让出题就按四六级阅读题型（仔细阅读单选、段落匹配、选词填空）用 show_quiz 出。"
-        )
+        if ja:
+            parts.append(
+                f"学习者在读一篇日语文章：{str(ctx.get('paper', ''))[:200]}（{str(ctx['article'])[:300]}）。"
+                "这不是考试卷，没有作答记录，别提复盘和错题。按 JLPT 读解的角度讲：长句主干、指示词与接续、话题词汇；"
+                "让出题就按 JLPT 读解题型（短文、中長文、情報検索）用 show_quiz 出，选项用日语。"
+            )
+        else:
+            parts.append(
+                f"学习者在读一篇外刊：{str(ctx.get('paper', ''))[:200]}（{str(ctx['article'])[:300]}）。"
+                "这不是考试卷，没有作答记录，别提复盘和错题。按四六级阅读的角度讲：长难句、同义替换、话题词汇；"
+                "让出题就按四六级阅读题型（仔细阅读单选、段落匹配、选词填空）用 show_quiz 出。"
+            )
         if ctx.get("paperText"):
             parts.append("文章原文（标题在第一行）：\n" + str(ctx["paperText"])[:30000])
         if ctx.get("sentence"):
@@ -406,7 +499,9 @@ def context_block(ctx: dict, is_followup: bool = False, last_user: str = "") -> 
     if ctx.get("paper"):
         title = str(ctx["paper"])[:80]
         parts.append(f"试卷：{title}")
-        if re.search(r"雅思|剑雅|机经|IELTS|Writing Task", title, re.I):
+        if ja or re.search(r"JLPT|日语能力|日本語能力|日语|日本語", title, re.I):
+            parts.append("这是日语能力考（JLPT）的卷子：只按 JLPT 的考查方式（文字・語彙、文法、読解、聴解）讲，不要拿四六级、考研英语或雅思的题型标准来套。")
+        elif re.search(r"雅思|剑雅|机经|IELTS|Writing Task", title, re.I):
             parts.append("这是雅思（IELTS）真题卷：只按雅思机考命题规律、同义替换与 Band 评分标准讲解，不要扯四六级或考研。")
         elif "四级" in title or "六级" in title:
             parts.append("这是大学英语四六级（CET）的卷子：只从四六级的角度讲，不要提考研。")
@@ -417,14 +512,22 @@ def context_block(ctx: dict, is_followup: bool = False, last_user: str = "") -> 
         if ctx.get("word"):
             parts.append(
                 f"【当前唯一核心任务：单点词/短语解析】学习者在卷面上选中了「{str(ctx['word'])[:60]}」并点击提问。"
-                "请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、真题常见考义、搭配与同义替换，正文只配 1 句点拨；"
-                "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！"
+                + (
+                    "请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、在日语考试里的常见考义、读音与假名、搭配与近义表达，正文只配 1 句点拨；"
+                    if ja
+                    else "请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、真题常见考义、搭配与同义替换，正文只配 1 句点拨；"
+                )
+                + "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！"
             )
         elif ctx.get("sentence") and sc not in ("writing", "speaking", "listening"):
             parts.append(
                 "【当前唯一核心任务：单句精讲】学习者在卷面上点击了「问这句」。"
-                "请只围绕下面这句英文拆解主干脊柱与从句修饰（长难句直接调用 show_sentence_map，正文最多 1 句点睛）；"
-                "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！"
+                + (
+                    "请只围绕下面这句日文拆解主干与修饰关系（先找句末谓语；长句直接调用 show_sentence_map，正文最多 1 句点睛）；"
+                    if ja
+                    else "请只围绕下面这句英文拆解主干脊柱与从句修饰（长难句直接调用 show_sentence_map，正文最多 1 句点睛）；"
+                )
+                + "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！"
             )
 
     if ctx.get("sentence"):
@@ -468,11 +571,18 @@ def context_block(ctx: dict, is_followup: bool = False, last_user: str = "") -> 
         parts.append(f"这句已有的结构解析（可参考，有错可以纠正）：{json.dumps(ctx['syntax'], ensure_ascii=False)[:2000]}")
     sc = str(ctx.get("scenario") or "")
     if sc == "listening":
-        parts.append("当前场景：听力精练（精听/听写/跟读）。重点分析这句为什么容易听不出（连读、弱读、吞音、失爆、英美音差异）、信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。")
+        if ja:
+            parts.append("当前场景：聴解精练（精听/听写/跟读）。重点分析这句为什么容易听不出（母音の無声化、約音与音便、助词弱化、アクセント起伏、语速快）、设问信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。")
+        else:
+            parts.append("当前场景：听力精练（精听/听写/跟读）。重点分析这句为什么容易听不出（连读、弱读、吞音、失爆、英美音差异）、信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。")
     elif sc == "writing":
         parts.append("当前场景：写作/翻译红笔批改。必须调用 show_writing_review 输出估分、维度评价、2–4 处红笔逐句纠错升格、完整高分范文/参考译文与亮点词块；正文只写一句总体鼓励或提分关键，不要重复卡片内容。")
     elif sc == "speaking":
-        parts.append("当前场景：口语模考考官点评。必须调用 show_writing_review（kind='speaking'）输出预估分档、四维简评、2–3 处口语表达纠错升级、地道自然高分改写版及口语词块；并在正文里给出 1 个英文考官追问供学习者继续对练。")
+        parts.append(
+            "当前场景：口语模考考官点评。必须调用 show_writing_review（kind='speaking'）输出预估分档、四维简评、2–3 处口语表达纠错升级、地道自然高分改写版及口语词块；并在正文里给出 1 个"
+            + ("日文" if ja else "英文")
+            + "考官追问供学习者继续对练。"
+        )
     elif sc == "vocab":
         parts.append("当前场景：词汇/短语深度辨析与记忆。必须调用 show_cards 为所问的每个词或短语生成结构化词卡（语境义、常考义、搭配、真题同义替换与例句），正文用一两句话点破易混点。")
     elif sc == "drill":
@@ -517,7 +627,7 @@ def _fn(name: str, desc: str, props: dict, required: list[str]) -> dict:
 
 
 TOOLS = [
-    _fn("lookup_word", "查学习者本机词典里一个英文单词的音标和中文释义。需要准确词义、熟词僻义时用。", {"word": {"type": "string", "description": "英文单词"}}, ["word"]),
+    _fn("lookup_word", "查学习者本机词典里一个词（英语单词 / 日语词）的音标或读音和中文释义。需要准确词义、熟词僻义时用。", {"word": {"type": "string", "description": "要查的词（英语单词或日语词）"}}, ["word"]),
     _fn("add_to_vocab", "把单词或短语加进学习者的生词本（同时进入背词卡片）。学习者说要记、要收藏某个词或短语时用。", {"word": {"type": "string", "description": "单词或短语"}, "meaning": {"type": "string", "description": "简短中文释义；词典里没有的词和短语靠它存进生词本，建议总是给"}, "sentence": {"type": "string", "description": "这个词出现的原句，可选"}}, ["word"]),
     _fn(
         "set_vocab_meaning",
@@ -563,13 +673,13 @@ TOOLS = [
         [],
     ),
     _fn("remove_from_vocab", "把一个词从学习者的生词本删掉。学习者说不要这个词了时用。", {"word": {"type": "string"}}, ["word"]),
-    _fn("add_method", "把一条做题方法（比如定位句该往前看还是往后看、某类陷阱怎么识别）或一句英文长难句（可带中文译文和拆解要点）收进学习者的思路库。学习者说要记下这个方法/长难句时用。", {"text": {"type": "string", "description": "方法本身，或长难句的拆解要点（一两句话）"}, "sentence": {"type": "string", "description": "若要收入长难句，填英文原句"}, "translation": {"type": "string", "description": "长难句的中文译文，可选"}, "kind": {"type": "string", "description": "适用分类，如 细节、推理、主旨、态度、听力、选词填空、段落匹配、翻译、写作、长难句；通用的不填"}}, ["text"]),
+    _fn("add_method", "把一条做题方法（比如定位句该往前看还是往后看、某类陷阱怎么识别）或一句长难句（可带中文译文和拆解要点）收进学习者的思路库。学习者说要记下这个方法/长难句时用。", {"text": {"type": "string", "description": "方法本身，或长难句的拆解要点（一两句话）"}, "sentence": {"type": "string", "description": "若要收入长难句，填原句（英语或日语）"}, "translation": {"type": "string", "description": "长难句的中文译文，可选"}, "kind": {"type": "string", "description": "适用分类，如 细节、推理、主旨、态度、听力、选词填空、段落匹配、翻译、写作、长难句；通用的不填"}}, ["text"]),
     _fn("mark_known", "把生词本里的一个词标成已掌握（两个月后再复习）。学习者说这个词会了时用。", {"word": {"type": "string"}}, ["word"]),
     _fn(
         "show_sentence_map",
         "在对话里生成一张交互式长难句可视化语法树（顶部抽出主谓宾主干脊柱，下方按父子修饰关系树状展开各级从句、非谓语与插入语，支持折叠与分块释义）。解析长难句时必须优先调用，正文不要重复译文和切分。",
         {
-            "sentence": {"type": "string", "description": "完整英文原句"},
+            "sentence": {"type": "string", "description": "完整原句（英语或日语句子）"},
             "translation": {"type": "string", "description": "通顺地道的中文译文"},
             "points": {"type": "array", "items": {"type": "string"}, "description": "1-2条最关键的语法难点、省略还原（用[方括号]）或考场信号，每条≤45字"},
             "parts": {
@@ -1127,7 +1237,9 @@ class Handler(BaseHTTPRequestHandler):
             mine = set()
             for it in push:
                 tbl, k, t = str(it.get("tbl", "")), str(it.get("k", ""))[:500], float(it.get("t") or 0)
-                if tbl not in SYNC_TABLES or not k:
+                # 多语言：日语数据的表名带 "ja:" 前缀（如 ja:vocab），按去掉前缀的基础表名校验
+                base_tbl = tbl[3:] if tbl.startswith("ja:") else tbl
+                if base_tbl not in SYNC_TABLES or not k:
                     continue
                 old = c.execute("SELECT t FROM rows WHERE uid=? AND tbl=? AND k=?", (uid, tbl, k)).fetchone()
                 if old and (old[0] > t or t <= 1):  # t<=1 是首次登录导入的本机旧数据，服务器上已有的不覆盖
@@ -1227,7 +1339,8 @@ class Handler(BaseHTTPRequestHandler):
         turns = clean_turns(data.get("messages"))
         if not turns or turns[-1]["role"] not in ("user", "tool"):
             return self.send_json(400, {"error": "没有问题"})
-        sys_msg = SYSTEM + f"\n\n今天是 {today()}。" + "\n\n## 关于这位学习者\n" + profile_block(data)
+        lang = "ja" if data.get("lang") == "ja" else "en"
+        sys_msg = (JA_SYSTEM if lang == "ja" else SYSTEM) + f"\n\n今天是 {today()}。" + "\n\n## 关于这位学习者\n" + profile_block(data)
         last = next((str(t.get("content") or "") for t in reversed(turns) if t.get("role") == "user"), "")
         user_turn_count = sum(1 for t in turns if t.get("role") == "user")
         is_followup = user_turn_count >= 2
@@ -1235,19 +1348,26 @@ class Handler(BaseHTTPRequestHandler):
         has_local_target = bool(c0.get("sentence") or c0.get("word") or c0.get("writingDraft") or c0.get("scenario"))
         asks_paper_q = bool(QUESTION_OR_REVIEW_RE.search(last))
         is_pure_local_turn1 = has_local_target and not is_followup and not asks_paper_q
-        if (c0.get("sentence") and not c0.get("word") and not is_followup) or re.search(r"长难句|句子|这句|主干|结构|拆解|从句|语法树", last):
-            sys_msg += LONG_GUIDE
+        if (c0.get("sentence") and not c0.get("word") and not is_followup) or re.search(
+            r"长难句|长句|句子|这句|主干|结构|拆解|从句|语法树|文法|解析" if lang == "ja" else r"长难句|句子|这句|主干|结构|拆解|从句|语法树", last
+        ):
+            sys_msg += JA_LONG_GUIDE if lang == "ja" else LONG_GUIDE
         if not is_pure_local_turn1:
-            kind = cet_kind(last, c0)
-            if kind:
-                sys_msg += "\n\n## 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + CET_GUIDES[kind]
-            ikind = ielts_kind(last, c0)
-            if ikind:
-                sys_msg += "\n\n## 雅思这类题怎么讲（回答格式仍按上面的要求，简短直接）\n" + IELTS_GUIDES[ikind]
-            kkind = kaoyan_kind(last, c0)
-            if kkind:
-                sys_msg += "\n\n## 考研英语这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短直接）\n" + KAOYAN_GUIDES[kkind]
-        ctx = context_block(c0, is_followup=is_followup, last_user=last)
+            if lang == "ja":
+                jkind = ja_kind(last, c0)
+                if jkind:
+                    sys_msg += "\n\n## JLPT 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + JA_GUIDES[jkind]
+            else:
+                kind = cet_kind(last, c0)
+                if kind:
+                    sys_msg += "\n\n## 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + CET_GUIDES[kind]
+                ikind = ielts_kind(last, c0)
+                if ikind:
+                    sys_msg += "\n\n## 雅思这类题怎么讲（回答格式仍按上面的要求，简短直接）\n" + IELTS_GUIDES[ikind]
+                kkind = kaoyan_kind(last, c0)
+                if kkind:
+                    sys_msg += "\n\n## 考研英语这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短直接）\n" + KAOYAN_GUIDES[kkind]
+        ctx = context_block(c0, is_followup=is_followup, last_user=last, lang=lang)
         if ctx:
             sys_msg += "\n\n" + ctx
         try:
@@ -1311,7 +1431,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "句子不对"})
         if limited(_sent_hits, self.ip(), 200, 3600):
             return self.send_json(429, {"error": "翻译太频繁"})
-        msgs = [{"role": "user", "content": "把下面这句英语考试原文翻成通顺的中文，只输出译文：\n" + s}]
+        lead = "把下面这句日语原文翻成通顺的中文，只输出译文：\n" if data.get("lang") == "ja" else "把下面这句英语考试原文翻成通顺的中文，只输出译文：\n"
+        msgs = [{"role": "user", "content": lead + s}]
         try:
             with upstream(cfg, msgs, False, 600, 0.2, kind="sent") as r:
                 zh = (json.load(r)["choices"][0]["message"]["content"] or "").strip()
@@ -1328,7 +1449,8 @@ class Handler(BaseHTTPRequestHandler):
         hint = str(data.get("hint") or "").strip()[:120]
         if not phrase or len(phrase) > 80 or not sent or len(sent) > 800:
             return self.send_json(400, {"error": "参数不对"})
-        ck = hashlib.sha256(f"{phrase.lower()}\n{sent.lower()}".encode()).hexdigest()[:24]
+        lang = "ja" if data.get("lang") == "ja" else "en"
+        ck = hashlib.sha256(f"{'ja:' if lang == 'ja' else ''}{phrase.lower()}\n{sent.lower()}".encode()).hexdigest()[:24]
         with _lock:
             cached = _phrase_cache.get(ck)
         if cached:
@@ -1336,7 +1458,10 @@ class Handler(BaseHTTPRequestHandler):
         if limited(_phrase_hits, self.ip(), 300, 3600):
             return self.send_json(429, {"error": "查询太频繁"})
         prompt = (
-            "给出下面这个英文短语在该句语境下的准确中文释义（给四六级/考研/雅思学习者看）。\n"
+            "给出下面这个日文短语在该句语境下的准确中文释义（给 JLPT 学习者看）。\n"
+            if lang == "ja"
+            else "给出下面这个英文短语在该句语境下的准确中文释义（给四六级/考研/雅思学习者看）。\n"
+        ) + (
             "要求：只输出简洁的中文释义（2–14字，最多24字），不要解释、不要引号、不要句号、不要翻整句。\n"
             f"短语：{phrase}\n句子：{sent}"
         )
@@ -1365,7 +1490,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "词或句子不对"})
         if limited(_gloss_hits, self.ip(), 300, 3600):
             return self.send_json(429, {"error": "查得太频繁"})
-        prompt = f"英语考试原文：{s}\n\n单词：{w}\n\n这个词在这句话里是什么意思？只输出一行：词性缩写 + 空格 + 最贴切的中文释义（不超过 12 个字），例如：vt. 镇压"
+        if data.get("lang") == "ja":
+            prompt = f"日语考试原文：{s}\n\n词或短语：{w}\n\n这个词在这句话里是什么意思？只输出一行：最贴切的中文释义（不超过 12 个字），不要词性缩写、不要解释，例如：镇压"
+        else:
+            prompt = f"英语考试原文：{s}\n\n单词：{w}\n\n这个词在这句话里是什么意思？只输出一行：词性缩写 + 空格 + 最贴切的中文释义（不超过 12 个字），例如：vt. 镇压"
         try:
             with upstream(cfg, [{"role": "user", "content": prompt}], False, 600, 0, kind="gloss") as r:
                 zh = (json.load(r)["choices"][0]["message"]["content"] or "").strip()
@@ -1383,7 +1511,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"profile": None})
         profile = str(data.get("profile") or "")[:3000]
         convo = "\n".join(f"{'学习者' if t['role'] == 'user' else '助教'}：{t['content'][:1500]}" for t in turns if t["role"] in ("user", "assistant") and t["content"])
-        msgs = [{"role": "system", "content": REMEMBER + f"\n今天是 {today()}，写日期时用完整年份。"}, {"role": "user", "content": f"现在的档案：\n{profile or '（空的）'}\n\n对话：\n{convo}"}]
+        msgs = [{"role": "system", "content": (JA_REMEMBER if data.get("lang") == "ja" else REMEMBER) + f"\n今天是 {today()}，写日期时用完整年份。"}, {"role": "user", "content": f"现在的档案：\n{profile or '（空的）'}\n\n对话：\n{convo}"}]
         try:
             with upstream(cfg, msgs, False, 1600, 0, kind="remember") as r:
                 text = (json.load(r)["choices"][0]["message"]["content"] or "").strip()

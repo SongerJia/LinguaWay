@@ -34,6 +34,12 @@ type Prompts = {
   ieltsWords?: [string, string][];
   kaoyanGuides?: Record<string, string>;
   kaoyanWords?: [string, string][];
+  // 日语（JLPT）提示词；旧版导出的文件没有这些字段，缺省时按英语处理
+  jaSystem?: string;
+  jaLongGuide?: string;
+  jaGuides?: Record<string, string>;
+  jaWords?: [string, string][];
+  jaRemember?: string;
   remember: string;
   tools: unknown[];
 };
@@ -124,12 +130,30 @@ function kaoyanKind(last: string, ctx: Ctx, words?: [string, string][]): string 
   return null;
 }
 
+function jaKind(last: string, ctx: Ctx, words?: [string, string][]): string | null {
+  if (ctx.article || !words?.length) return null;
+  const paper = String(ctx.paper ?? "");
+  const view = String(ctx.view ?? "");
+  if (!/JLPT|日语能力|日本語能力|N\s*[1-5]|日语|日本語|聴解|読解|文法|語彙|文字/.test(`${paper} ${view} ${last}`)) return null;
+  for (const src of [last, view, paper]) {
+    for (const [k, pat] of words) {
+      if (new RegExp(pat).test(src)) return k;
+    }
+  }
+  return null;
+}
+
 const QUESTION_OR_REVIEW_RE = /第\s*\d{1,2}\s*题|错题|复盘|失分|未答|这道题|哪道题|为什么选|怎么选|选项|题干/;
 
-function contextBlock(ctx: Ctx, isFollowup = false, lastUser = "") {
+function contextBlock(ctx: Ctx, isFollowup = false, lastUser = "", lang = "en") {
+  const ja = lang === "ja";
   const p: string[] = [];
   if (ctx.article) {
-    p.push(`学习者在读一篇外刊：${s(ctx.paper, 200)}（${s(ctx.article, 300)}）。这不是考试卷，没有作答记录，别提复盘和错题。按四六级阅读的角度讲：长难句、同义替换、话题词汇；让出题就按四六级阅读题型（仔细阅读单选、段落匹配、选词填空）用 show_quiz 出。`);
+    p.push(
+      ja
+        ? `学习者在读一篇日语文章：${s(ctx.paper, 200)}（${s(ctx.article, 300)}）。这不是考试卷，没有作答记录，别提复盘和错题。按 JLPT 读解的角度讲：长句主干、指示词与接续、话题词汇；让出题就按 JLPT 读解题型（短文、中長文、情報検索）用 show_quiz 出，选项用日语。`
+        : `学习者在读一篇外刊：${s(ctx.paper, 200)}（${s(ctx.article, 300)}）。这不是考试卷，没有作答记录，别提复盘和错题。按四六级阅读的角度讲：长难句、同义替换、话题词汇；让出题就按四六级阅读题型（仔细阅读单选、段落匹配、选词填空）用 show_quiz 出。`,
+    );
     if (ctx.paperText) p.push("文章原文（标题在第一行）：\n" + s(ctx.paperText, 30000));
     if (ctx.sentence) p.push(`${isFollowup ? "最初点开的句子锚点" : "正在看的句子"}：${s(ctx.sentence, 1200)}`);
     if (ctx.word) p.push(`${isFollowup ? "最初点开的词/短语锚点" : "他点的词"}：${s(ctx.word, 60)}`);
@@ -143,15 +167,28 @@ function contextBlock(ctx: Ctx, isFollowup = false, lastUser = "") {
   if (ctx.paper) {
     const title = s(ctx.paper, 80);
     p.push(`试卷：${title}`);
-    if (/雅思|剑雅|机经|IELTS|Writing Task/i.test(title)) p.push("这是雅思（IELTS）真题卷：只按雅思机考命题规律、同义替换与 Band 评分标准讲解，不要扯四六级或考研。");
+    if (ja || /JLPT|日语能力|日本語能力|日语|日本語/.test(title)) p.push("这是日语能力考（JLPT）的卷子：只按 JLPT 的考查方式（文字・語彙、文法、読解、聴解）讲，不要拿四六级、考研英语或雅思的题型标准来套。");
+    else if (/雅思|剑雅|机经|IELTS|Writing Task/i.test(title)) p.push("这是雅思（IELTS）真题卷：只按雅思机考命题规律、同义替换与 Band 评分标准讲解，不要扯四六级或考研。");
     else if (/四级|六级/.test(title)) p.push("这是大学英语四六级（CET）的卷子：只从四六级的角度讲，不要提考研。");
     else if (title.includes("考研")) p.push("这是考研英语的卷子：从考研的角度讲。");
   }
   if (isPureLocalTurn1) {
     if (ctx.word) {
-      p.push(`【当前唯一核心任务：单点词/短语解析】学习者在卷面上选中了「${s(ctx.word, 60)}」并点击提问。请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、真题常见考义、搭配与同义替换，正文只配 1 句点拨；严禁跑去分析整套试卷错题、未答情况或做整卷复盘！`);
+      p.push(
+        `【当前唯一核心任务：单点词/短语解析】学习者在卷面上选中了「${s(ctx.word, 60)}」并点击提问。` +
+          (ja
+            ? "请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、在日语考试里的常见考义、读音与假名、搭配与近义表达，正文只配 1 句点拨；"
+            : "请只围绕下面这句话调用 show_cards 讲解该词/短语的本句语境义、真题常见考义、搭配与同义替换，正文只配 1 句点拨；") +
+          "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！",
+      );
     } else if (ctx.sentence && !["writing", "speaking", "listening"].includes(sc)) {
-      p.push("【当前唯一核心任务：单句精讲】学习者在卷面上点击了「问这句」。请只围绕下面这句英文拆解主干脊柱与从句修饰（长难句直接调用 show_sentence_map，正文最多 1 句点睛）；严禁跑去分析整套试卷错题、未答情况或做整卷复盘！");
+      p.push(
+        "【当前唯一核心任务：单句精讲】学习者在卷面上点击了「问这句」。" +
+          (ja
+            ? "请只围绕下面这句日文拆解主干与修饰关系（先找句末谓语；长句直接调用 show_sentence_map，正文最多 1 句点睛）；"
+            : "请只围绕下面这句英文拆解主干脊柱与从句修饰（长难句直接调用 show_sentence_map，正文最多 1 句点睛）；") +
+          "严禁跑去分析整套试卷错题、未答情况或做整卷复盘！",
+      );
     }
   }
   if (ctx.sentence) {
@@ -179,9 +216,11 @@ function contextBlock(ctx: Ctx, isFollowup = false, lastUser = "") {
     p.push("这套卷的原文（按页，从卷面文字层取；扫描卷可能有个别识别错字，按上下文理解）。问到某题时直接从这里找题目、选项和文章。每句一行，文章正文按卷面分好了段，标着〔第 N 段〕（每篇从 1 数，跨页接着数）；说“第几段”“第几句”、引用原文时都按这里的分段和分句来，别自己重新数：\n" + s(ctx.paperText, 40000));
   if (ctx.word && !isFollowup) p.push(`他点的词：${s(ctx.word, 60)}（请结合该句语境调用 show_cards 展示语境义、常考义、搭配与同义替换，正文只用一句话点拨）`);
   if (ctx.syntax) p.push(`这句已有的结构解析（可参考，有错可以纠正）：${JSON.stringify(ctx.syntax).slice(0, 2000)}`);
-  if (sc === "listening") p.push("当前场景：听力精练（精听/听写/跟读）。重点分析这句为什么容易听不出（连读、弱读、吞音、失爆、英美音差异）、信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。");
+  if (sc === "listening") p.push(ja
+    ? "当前场景：聴解精练（精听/听写/跟读）。重点分析这句为什么容易听不出（母音の無声化、約音与音便、助词弱化、アクセント起伏、语速快）、设问信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。"
+    : "当前场景：听力精练（精听/听写/跟读）。重点分析这句为什么容易听不出（连读、弱读、吞音、失爆、英美音差异）、信号词和听力设题点；若句子结构复杂同时调 show_sentence_map，若有核心听力词块调 show_cards。");
   else if (sc === "writing") p.push("当前场景：写作/翻译红笔批改。必须调用 show_writing_review 输出估分、维度评价、2–4 处红笔逐句纠错升格、完整高分范文/参考译文与亮点词块；正文只写一句总体鼓励或提分关键，不要重复卡片内容。");
-  else if (sc === "speaking") p.push("当前场景：口语模考考官点评。必须调用 show_writing_review（kind='speaking'）输出预估分档、四维简评、2–3 处口语表达纠错升级、地道自然高分改写版及口语词块；并在正文里给出 1 个英文考官追问供学习者继续对练。");
+  else if (sc === "speaking") p.push("当前场景：口语模考考官点评。必须调用 show_writing_review（kind='speaking'）输出预估分档、四维简评、2–3 处口语表达纠错升级、地道自然高分改写版及口语词块；并在正文里给出 1 个" + (ja ? "日文" : "英文") + "考官追问供学习者继续对练。");
   else if (sc === "vocab") p.push("当前场景：词汇/短语深度辨析与记忆。必须调用 show_cards 为所问的每个词或短语生成结构化词卡（语境义、常考义、搭配、真题同义替换与例句），正文用一两句话点破易混点。");
   else if (sc === "drill") p.push("当前场景：靶向刷题特训。若还未读取学习者薄弱点或生词本，先调用 get_weak_points 或 list_vocab，再调用 show_quiz 生成 3–4 道高质量真题风格单选题。");
   if (ctx.writingPrompt) p.push("题目要求：\n" + s(ctx.writingPrompt, 2000));
@@ -685,17 +724,24 @@ async function chat(data: Ctx, signal?: AbortSignal | null) {
   const isFollowup = turns.filter((t) => t.role === "user").length >= 2;
   const hasLocalTarget = Boolean(ctx.sentence || ctx.word || ctx.writingDraft || ctx.scenario);
   const isPureLocalTurn1 = hasLocalTarget && !isFollowup && !QUESTION_OR_REVIEW_RE.test(last);
-  let sys = pr.system + `\n\n今天是 ${today()}。` + "\n\n## 关于这位学习者\n" + profileBlock(data);
-  if ((ctx.sentence && !ctx.word && !isFollowup) || /长难句|句子|这句|主干|结构|拆解|从句|语法树/.test(last)) sys += pr.longGuide;
+  const lang = data.lang === "ja" ? "ja" : "en";
+  let sys = (lang === "ja" && pr.jaSystem ? pr.jaSystem : pr.system) + `\n\n今天是 ${today()}。` + "\n\n## 关于这位学习者\n" + profileBlock(data);
+  const longRe = lang === "ja" ? /长难句|长句|句子|这句|主干|结构|拆解|从句|语法树|文法|解析/ : /长难句|句子|这句|主干|结构|拆解|从句|语法树/;
+  if ((ctx.sentence && !ctx.word && !isFollowup) || longRe.test(last)) sys += lang === "ja" && pr.jaLongGuide ? pr.jaLongGuide : pr.longGuide;
   if (!isPureLocalTurn1) {
-    const kind = cetKind(last, ctx, pr.cetWords);
-    if (kind) sys += "\n\n## 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + pr.cetGuides[kind];
-    const ikind = ieltsKind(last, ctx, pr.ieltsWords);
-    if (ikind && pr.ieltsGuides?.[ikind]) sys += "\n\n## 雅思这类题怎么讲（回答格式仍按上面的要求，简短直接）\n" + pr.ieltsGuides[ikind];
-    const kkind = kaoyanKind(last, ctx, pr.kaoyanWords);
-    if (kkind && pr.kaoyanGuides?.[kkind]) sys += "\n\n## 考研英语这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短直接）\n" + pr.kaoyanGuides[kkind];
+    if (lang === "ja") {
+      const jkind = jaKind(last, ctx, pr.jaWords);
+      if (jkind && pr.jaGuides?.[jkind]) sys += "\n\n## JLPT 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + pr.jaGuides[jkind];
+    } else {
+      const kind = cetKind(last, ctx, pr.cetWords);
+      if (kind) sys += "\n\n## 这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短）\n" + pr.cetGuides[kind];
+      const ikind = ieltsKind(last, ctx, pr.ieltsWords);
+      if (ikind && pr.ieltsGuides?.[ikind]) sys += "\n\n## 雅思这类题怎么讲（回答格式仍按上面的要求，简短直接）\n" + pr.ieltsGuides[ikind];
+      const kkind = kaoyanKind(last, ctx, pr.kaoyanWords);
+      if (kkind && pr.kaoyanGuides?.[kkind]) sys += "\n\n## 考研英语这类题怎么讲（名师方法，照这个思路讲，但不要提出处；回答格式仍按上面的要求，简短直接）\n" + pr.kaoyanGuides[kkind];
+    }
   }
-  const cb = contextBlock(ctx, isFollowup, last);
+  const cb = contextBlock(ctx, isFollowup, last, lang);
   if (cb) sys += "\n\n" + cb;
   let r: Response;
   const key = providerKey(c.base_url, c.model);
@@ -777,7 +823,8 @@ async function handle(path: string, body: Ctx, signal?: AbortSignal | null): Pro
       const sent = s(body.sentence, 800).trim();
       if (!c || !sent) return json(503, { error: "预览版没接模型" });
       try {
-        return json(200, { zh: (await complete(c, [{ role: "user", content: "把下面这句英语考试原文翻成通顺的中文，只输出译文：\n" + sent }], 600, 0.2)).slice(0, 600) });
+        const lead = body.lang === "ja" ? "把下面这句日语原文翻成通顺的中文，只输出译文：\n" : "把下面这句英语考试原文翻成通顺的中文，只输出译文：\n";
+        return json(200, { zh: (await complete(c, [{ role: "user", content: lead + sent }], 600, 0.2)).slice(0, 600) });
       } catch (e) {
         return json(502, { error: (e as Error).message });
       }
@@ -789,7 +836,9 @@ async function handle(path: string, body: Ctx, signal?: AbortSignal | null): Pro
       if (!c || !phrase || !sent) return json(503, { error: "预览版没接模型" });
       try {
         const prompt =
-          "给出下面这个英文短语在该句语境下的准确中文释义（给四六级/考研/雅思学习者看）。\n" +
+          (body.lang === "ja"
+            ? "给出下面这个日文短语在该句语境下的准确中文释义（给 JLPT 学习者看）。\n"
+            : "给出下面这个英文短语在该句语境下的准确中文释义（给四六级/考研/雅思学习者看）。\n") +
           "要求：只输出简洁的中文释义（2–14字，最多24字），不要解释、不要引号、不要句号、不要翻整句。\n" +
           `短语：${phrase}\n句子：${sent}` +
           (hint ? `\n词典参考：${hint}` : "");
@@ -805,7 +854,11 @@ async function handle(path: string, body: Ctx, signal?: AbortSignal | null): Pro
       const sent = s(body.sentence, 800).trim();
       if (!c || !word || !sent) return json(503, { error: "预览版没接模型" });
       try {
-        const out = await complete(c, [{ role: "user", content: `英语考试原文：${sent}\n\n单词：${word}\n\n这个词在这句话里是什么意思？只输出一行：词性缩写 + 空格 + 最贴切的中文释义（不超过 12 个字），例如：vt. 镇压` }], 600, 0);
+        const prompt =
+          body.lang === "ja"
+            ? `日语考试原文：${sent}\n\n词或短语：${word}\n\n这个词在这句话里是什么意思？只输出一行：最贴切的中文释义（不超过 12 个字），不要词性缩写、不要解释，例如：镇压`
+            : `英语考试原文：${sent}\n\n单词：${word}\n\n这个词在这句话里是什么意思？只输出一行：词性缩写 + 空格 + 最贴切的中文释义（不超过 12 个字），例如：vt. 镇压`;
+        const out = await complete(c, [{ role: "user", content: prompt }], 600, 0);
         return json(200, { zh: out.split("\n")[0].slice(0, 40) });
       } catch (e) {
         return json(502, { error: (e as Error).message });
@@ -817,7 +870,8 @@ async function handle(path: string, body: Ctx, signal?: AbortSignal | null): Pro
       const pr = await prompts();
       const convo = turns.filter((t) => (t.role === "user" || t.role === "assistant") && t.content).map((t) => `${t.role === "user" ? "学习者" : "助教"}：${t.content.slice(0, 1500)}`).join("\n");
       try {
-        const text = (await complete(c, [{ role: "system", content: pr.remember + `\n今天是 ${today()}，写日期时用完整年份。` }, { role: "user", content: `现在的档案：\n${s(body.profile, 3000) || "（空的）"}\n\n对话：\n${convo}` }], 1600, 0)).replace(/^```(?:markdown|md)?\s*|\s*```$/g, "").trim();
+        const sysPrompt = body.lang === "ja" && pr.jaRemember ? pr.jaRemember : pr.remember;
+        const text = (await complete(c, [{ role: "system", content: sysPrompt + `\n今天是 ${today()}，写日期时用完整年份。` }, { role: "user", content: `现在的档案：\n${s(body.profile, 3000) || "（空的）"}\n\n对话：\n${convo}` }], 1600, 0)).replace(/^```(?:markdown|md)?\s*|\s*```$/g, "").trim();
         return json(200, { profile: !text || text.toUpperCase().startsWith("NOCHANGE") ? null : text.slice(0, 4000) });
       } catch (e) {
         return json(502, { error: (e as Error).message });

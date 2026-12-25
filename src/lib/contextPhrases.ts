@@ -1,5 +1,7 @@
 import { agentHeaders } from "./agent";
+import { scopedKey } from "./account";
 import { findContextPhrase, normalizePhraseKey, type ContextPhraseFile } from "./contextPhraseCore";
+import { getActiveLang } from "./lang";
 import { PAPER_DATA_VER, sentenceKey } from "./trans";
 
 export { findContextPhrase, normalizePhraseKey, type ContextPhraseFile };
@@ -52,7 +54,7 @@ export function loadContextPhrases(paperId?: string): Promise<ContextPhraseFile 
 
 // ---------- 在线语境兜底 + 本机缓存 ----------
 
-const LS_KEY = "yz-ctx-phrases-v1";
+const LS_KEY = scopedKey("yz-ctx-phrases-v1");
 const MAX_CACHE = 400;
 let memCache: Map<string, string> | null = null;
 const pending = new Map<string, Promise<string | null>>();
@@ -115,6 +117,7 @@ export function lookupContextPhraseOnline(
       body: JSON.stringify({
         phrase: norm,
         sentence: sent.slice(0, 800),
+        lang: getActiveLang(),
         ...(hint ? { hint: hint.slice(0, 120) } : {}),
       }),
     })

@@ -28,6 +28,8 @@ export interface LangProfile {
   /** 有没有词根词源 / 短语表这些小语料（日语暂时没有） */
   hasRoots: boolean;
   hasPhrases: boolean;
+  /** 有没有考试例句语料（英语有；日语暂无） */
+  hasExamples: boolean;
   /** 可选口音（settings.accent 的取值） */
   accents: LangAccent[];
   /** 没设 targetExam 时的默认备考目标 */
@@ -79,6 +81,7 @@ export const LANGS: Record<LangCode, LangProfile> = {
     coreDictUrl: "/dict-core.json",
     hasRoots: true,
     hasPhrases: true,
+    hasExamples: true,
     accents: [
       { id: "us", label: "美音", lang: "en-US" },
       { id: "uk", label: "英音", lang: "en-GB" },
@@ -100,6 +103,7 @@ export const LANGS: Record<LangCode, LangProfile> = {
     coreDictUrl: "/dict/ja/core.json",
     hasRoots: false,
     hasPhrases: false,
+    hasExamples: false,
     accents: [{ id: "jp", label: "日语", lang: "ja-JP" }],
     defaultExam: "jlpt-n3",
     youdaoSpeak: false,
@@ -127,8 +131,41 @@ export function normalizeLang(raw?: string | null): LangCode {
   return raw === "ja" ? "ja" : "en";
 }
 
-/** 当前学习语言：settings 读取时同步过来，同步函数（句键、切词、slug）靠它分派 */
-let active: LangCode = "en";
+/**
+ * 当前学习语言单独记在 localStorage `yz-learning-lang`，作为"本次页面该打开哪个库、用哪套词典"的源。
+ * 原先把语言写在 settings 表里（settings.language），但库本身按语言分开，读库前就得知道该开哪个库，
+ * 所以以这里为入口；settings.language 由 settings.ts 读取时按它强制覆盖。
+ */
+export const LANG_STORAGE_KEY = "yz-learning-lang";
+export function hasStoredLang(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(LANG_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+/** 当前保存的语言；没有或值不认识时按英语 */
+export function storedLang(): LangCode {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const v = localStorage.getItem(LANG_STORAGE_KEY);
+      if (v === "ja" || v === "en") return v;
+    }
+  } catch {
+    // 隐私模式读不到 localStorage 时按英语
+  }
+  return "en";
+}
+export function storeLang(code: LangCode): void {
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(LANG_STORAGE_KEY, code);
+  } catch {
+    // 存不下也不拦着页面继续用（下次打开回到英语）
+  }
+}
+
+/** 当前学习语言：模块初始化时从 localStorage 读，settings 读取时再同步一次；Node 单测默认英语 */
+let active: LangCode = storedLang();
 
 export const getActiveLang = (): LangCode => active;
 export const setActiveLang = (code: LangCode): void => {

@@ -2,28 +2,15 @@ import { createContext, Fragment, memo, useContext, useEffect, useMemo, useRef, 
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
 import { loadLemma } from "@/lib/dict";
+import { activeProfile, type LangCode } from "@/lib/lang";
+import { BLANK_RE, sentenceAt as sentenceAtLang, tokenizeWords } from "@/lib/tokenize";
 import { cn } from "@/lib/utils";
 
-const WORD_RE = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
-const BLANK_RE = /\{\{(\d+)\}\}/g;
-
-/** 取出 index 所在的那句话 */
-export function sentenceAt(text: string, index: number): string {
-  const clean = text.replace(BLANK_RE, "____");
-  const ends = /[.!?。！？]["”’)]?(?=\s|$)/g;
-  let start = 0;
-  let end = clean.length;
-  let m: RegExpExecArray | null;
-  while ((m = ends.exec(clean))) {
-    const stop = m.index + m[0].length;
-    if (stop <= index) start = stop;
-    else {
-      end = stop;
-      break;
-    }
-  }
-  return clean.slice(start, end).trim();
+/** 取出 index 所在的那句话（实际逻辑在 tokenize.ts，按当前语言分派） */
+export function sentenceAt(text: string, index: number, lang: LangCode = activeProfile().code): string {
+  return sentenceAtLang(text, index, lang);
 }
+
 
 export interface WordClick {
   word: string;
@@ -44,7 +31,9 @@ const Ctx = createContext<WordCtx>({ marks: false });
 
 export type VocabMarks = { vocab: Set<string>; lemma: Record<string, string> };
 
-const normTok = (t: string) => t.toLowerCase().replace(/’/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, "");
+const normTokEn = (t: string) => t.toLowerCase().replace(/’/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, "");
+/** 英语沿用旧规则；日语走词典的规格化（NFKC、保留假名汉字长音符、去标点空白） */
+const normTok = (t: string) => (activeProfile().code === "ja" ? activeProfile().normalizeWord(t) : normTokEn(t));
 const phraseIndex = new WeakMap<Set<string>, Map<string, { toks: string[]; key: string }[]>>();
 /** 生词本里的短语按第一个词归好：focus on → focus: [[focus, on]] */
 function phrasesOf(vocab: Set<string>) {
@@ -213,11 +202,11 @@ export const WordText = memo(function WordText({
   // 生词本里的词和短语：整段一起找（短语跨好几个词）
   const marked = useMemo(() => {
     if (!marks) return null;
-    const ms = [...text.matchAll(WORD_RE)];
-    // 词之间隔着句号、问号等就算下一句，短语不跨句
+    const ms = tokenizeWords(text);
+    // 词之间隔着句号、问号等就算下一句，短语不跨句（日语没有空格，同样按标点断句）
     let n = 0;
-    const sent = ms.map((m, i) => (i && /[.!?;:]/.test(text.slice(ms[i - 1].index! + ms[i - 1][0].length, m.index)) ? ++n : n));
-    return vocabHits(ms.map((m) => m[0]), { vocab, lemma }, sent).hits;
+    const sent = ms.map((m, i) => (i && /[.!?;:。！？；：]/.test(text.slice(ms[i - 1].index + ms[i - 1].word.length, m.index)) ? ++n : n));
+    return vocabHits(ms.map((m) => m.word), { vocab, lemma }, sent).hits;
   }, [marks, text, vocab, lemma]);
   let tok = 0;
   // 词之间的空格、数字也要跟着标（高亮连成一片）
@@ -227,16 +216,16 @@ export const WordText = memo(function WordText({
   };
   const pushWords = (chunk: string, base: number) => {
     let i = 0;
-    for (const m of chunk.matchAll(WORD_RE)) {
-      if (m.index! > i) parts.push(gap(chunk.slice(i, m.index), base + i));
-      const w = m[0];
+    for (const m of tokenizeWords(chunk)) {
+      if (m.index > i) parts.push(gap(chunk.slice(i, m.index), base + i));
+      const w = m.word;
       const hit = marked?.get(tok++);
       parts.push(
-        <span key={base + m.index!} className={cn("w", hit != null && "is-vocab", hit && "is-vocab-end", ranges?.filter((r) => base + m.index! >= r.a && base + m.index! < r.b).map((r) => r.cls))} data-o={base + m.index!}>
+        <span key={base + m.index} className={cn("w", hit != null && "is-vocab", hit && "is-vocab-end", ranges?.filter((r) => base + m.index >= r.a && base + m.index < r.b).map((r) => r.cls))} data-o={base + m.index}>
           {w}
         </span>,
       );
-      i = m.index! + w.length;
+      i = m.index + w.length;
     }
     if (i < chunk.length) parts.push(chunk.slice(i));
   };

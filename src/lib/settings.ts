@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { db } from "./db";
 import { useCachedLiveQuery } from "./live";
-import { normalizeLang, setActiveLang, type LangCode } from "./lang";
+import { normalizeAccent, setActiveLang, storedLang, type LangCode } from "./lang";
 import type { ExamId } from "./papers";
 import type { PenNib } from "./marks";
 import type { ShutterDay } from "@/review/shutter";
@@ -102,15 +102,23 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const settingsRows = () => db.settings.toArray();
 
+/** 当前库属于 localStorage 里记的语言；settings.language / 口音按它校正，避免日语库里留着英语默认值 */
+function applyActiveLang(s: Settings): Settings {
+  const lang = storedLang();
+  setActiveLang(lang);
+  s.language = lang;
+  s.accent = normalizeAccent(s.accent, lang);
+  return s;
+}
+
 export function useSettings(): Settings {
   const rows = useCachedLiveQuery("settings", settingsRows);
   return useMemo(() => {
     const s = { ...DEFAULT_SETTINGS };
     for (const r of rows ?? []) (s as Record<string, unknown>)[r.key] = r.value;
     if ((s.reviewMode as string) === "quiz") s.reviewMode = "recognize";
-    // 同步模块级"当前学习语言"：句键、切词、slug 等同步函数靠它分派
-    setActiveLang(normalizeLang(s.language));
-    return s;
+    // 同步模块级“当前学习语言”：句键、切词、slug 等同步函数靠它分派
+    return applyActiveLang(s);
   }, [rows]);
 }
 
@@ -122,8 +130,7 @@ export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS };
   for (const r of await db.settings.toArray()) (s as Record<string, unknown>)[r.key] = r.value;
   if ((s.reviewMode as string) === "quiz") s.reviewMode = "recognize";
-  setActiveLang(normalizeLang(s.language));
-  return s;
+  return applyActiveLang(s);
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {

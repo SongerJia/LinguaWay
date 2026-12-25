@@ -1,9 +1,11 @@
 /*
  * 多账号本地隔离与旧站路由兼容：
- * - 未登录（访客）使用默认库 "yingyu-zhidao"；
- * - 登录用户使用独立库 "yingyu-zhidao:u<uid>"，同步游标与待传队列也按 u<uid> 隔离；
- * - 登录、退出或跨标签页切换账号时整页刷新，避免不同账号共用内存缓存或互相串数据。
+ * - 英语：访客库 "yingyu-zhidao"，登录用户 "yingyu-zhidao:u<uid>"（与旧版一致，老数据零迁移）；
+ * - 日语：访客库 "yingyu-zhidao:ja"，登录用户 "yingyu-zhidao:ja:u<uid>"，和英语的学习数据完全分开；
+ * - ACCOUNT_SCOPE 同样带上语言（日语 "ja:u<uid>" / "ja:guest"），同步游标、待传队列、听说进度等 localStorage 键自动隔离；
+ * - 登录、退出、切换语言或跨标签页切换账号时整页刷新，避免不同账号/语言共用内存缓存或互相串数据。
  */
+import { getActiveLang, LANG_STORAGE_KEY, type LangCode } from "./lang";
 
 export interface ActiveAccount {
   uid: number;
@@ -11,7 +13,9 @@ export interface ActiveAccount {
 }
 
 export const ACCOUNT_KEY = "yz-active-account";
-export const GUEST_DB_NAME = "yingyu-zhidao";
+const BASE_DB_NAME = "yingyu-zhidao";
+const langSuffix = (code: LangCode) => (code === "ja" ? ":ja" : "");
+export const GUEST_DB_NAME = `${BASE_DB_NAME}${langSuffix(getActiveLang())}`;
 
 export function readActiveAccount(): ActiveAccount | null {
   try {
@@ -38,7 +42,7 @@ export function writeActiveAccount(acc: ActiveAccount | null): void {
 
 /** 当前页面生命周期锁定的账号身份；变化时通过整页刷新切库 */
 export const ACTIVE_ACCOUNT: ActiveAccount | null = typeof window !== "undefined" ? readActiveAccount() : null;
-export const ACCOUNT_SCOPE: string = ACTIVE_ACCOUNT ? `u${ACTIVE_ACCOUNT.uid}` : "guest";
+export const ACCOUNT_SCOPE: string = `${getActiveLang() === "ja" ? "ja:" : ""}${ACTIVE_ACCOUNT ? `u${ACTIVE_ACCOUNT.uid}` : "guest"}`;
 export const DB_NAME: string = ACTIVE_ACCOUNT ? `${GUEST_DB_NAME}:u${ACTIVE_ACCOUNT.uid}` : GUEST_DB_NAME;
 
 /** 给账号相关的 localStorage 键加上当前账号作用域 */
@@ -48,7 +52,7 @@ export function scopedKey(base: string, scope: string = ACCOUNT_SCOPE): string {
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === ACCOUNT_KEY) location.reload();
+    if (e.key === ACCOUNT_KEY || e.key === LANG_STORAGE_KEY) location.reload();
   });
 }
 

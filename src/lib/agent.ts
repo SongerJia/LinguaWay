@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getActiveLang } from "./lang";
 import type { MarkRow, MemoryRow } from "./db";
 import { getProfile, learningStats, saveProfile } from "./profile";
 import { kindName, type Paper, type PdfWordsPage } from "@/lib/papers";
@@ -188,6 +189,7 @@ export async function streamChat(
       ...(await profileForPrompt()),
       model: pickedModel(),
       tools,
+      lang: getActiveLang(),
     }),
     signal,
   });
@@ -251,7 +253,7 @@ export async function remember(messages: ChatMsg[]): Promise<boolean> {
   const r = await fetch("/api/agent/remember", {
     method: "POST",
     headers: agentHeaders(true),
-    body: JSON.stringify({ messages: trimTurns(messages), profile }),
+    body: JSON.stringify({ messages: trimTurns(messages), profile, lang: getActiveLang() }),
   });
   if (!r.ok) return false;
   const d = (await r.json()) as { profile?: string | null };

@@ -13,19 +13,16 @@ export interface ExamExample {
 
 const exShardCache = new Map<string, Promise<Record<string, ExamExample>>>();
 
-function letterShard(word: string): string {
-  const c = word.trim().toLowerCase()[0] ?? "_";
-  return c >= "a" && c <= "z" ? c : "_";
-}
-
-/** 按首字母分片按需加载真题精选例句（约 35KB gzip/片） */
+/** 按首字母分片按需加载真题精选例句（约 35KB gzip/片）；日语暂无真题例句语料 */
 export async function getExamExample(word: string): Promise<ExamExample | null> {
+  const profile = activeProfile();
+  if (!profile.hasExamples) return null;
   const key = word.trim().toLowerCase();
   if (!key) return null;
-  const s = letterShard(key);
+  const s = profile.shardOf(key);
   let p = exShardCache.get(s);
   if (!p) {
-    p = fetch(`${activeProfile().dictBase}/examples/${s}.json`)
+    p = fetch(`${profile.dictBase}/examples/${s}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<Record<string, ExamExample>>) : {}))
       .catch(() => {
         exShardCache.delete(s);

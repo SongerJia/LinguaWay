@@ -1,6 +1,8 @@
 import { db, type VocabSource } from "./db";
 import { findTrans, loadTrans } from "./trans";
 import { agentEnabled, agentHeaders } from "./agent";
+import { scopedKey } from "./account";
+import { getActiveLang } from "./lang";
 
 const pending = new Map<string, Promise<string | null>>();
 
@@ -8,14 +10,14 @@ async function translate(sentence: string): Promise<string | null> {
   const r = await fetch("/api/agent/sent", {
     method: "POST",
     headers: agentHeaders(true),
-    body: JSON.stringify({ sentence }),
+    body: JSON.stringify({ sentence, lang: getActiveLang() }),
   });
   if (!r.ok) return null;
   const d = (await r.json()) as { zh?: string };
   return d.zh?.trim() || null;
 }
 
-const AI_KEY = "yz-ai-sent";
+const AI_KEY = scopedKey("yz-ai-sent");
 const aiCache = new Map<string, string | null>(
   (() => {
     try {

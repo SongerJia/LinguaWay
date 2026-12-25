@@ -1,10 +1,13 @@
 import type { Transaction } from "dexie";
-import { ACTIVE_ACCOUNT, scopedKey, type ActiveAccount } from "./account";
+import { ACTIVE_ACCOUNT, ACCOUNT_SCOPE, scopedKey, type ActiveAccount } from "./account";
 import { db, openGuestDb } from "./db";
+import { getActiveLang } from "./lang";
 
 /*
  * 跨设备同步：登录后，本账号独立 Dexie 库里改过的行记进本账号作用域的"待上传"，定时和服务器交换（POST /api/sync）。
  * 不同账号拥有各自独立的 IndexedDB 与同步队列，切换账号不会互相污染。
+ * 多语言：日语模式下 wire 表名加 "ja:" 前缀（如 ja:vocab），和英语数据存在同一个 rows 表里互不干扰；
+ * 本机待上传队列、同步序号、kv 快照都按 ACCOUNT_SCOPE 隔离（ACCOUNT_SCOPE 已含语言前缀）。
  */
 export const SYNC_TABLES = [
   "vocab",
@@ -31,6 +34,17 @@ const SEQ = scopedKey("yz-sync-seq");
 const KV_SEEN = scopedKey("yz-sync-kv");
 const GUEST_DISMISSED = scopedKey("yz-guest-dismissed");
 const KV_PREFIXES = ["yz-article-marks:", "yz-articles-read", "yz-studio-"];
+
+/** 当前语言的 wire 表名前缀：英语沿用原名，日语统一加 "ja:"，服务端按 `<lang>:<base>` 校验 */
+const wirePrefix = () => (getActiveLang() === "ja" ? "ja:" : "");
+const toWireTbl = (tbl: string) => `${wirePrefix()}${tbl}`;
+/** 把服务端下发的 wire 表名还原成本地表名与所属语言；不带前缀的是早期英语数据 */
+function parseWireTbl(wire: string): { tbl: string; code: "en" | "ja" } {
+  const m = /^(en|ja):(.+)$/.exec(wire);
+  return m ? { tbl: m[2], code: m[1] as "ja" | "en" } : { tbl: wire, code: "en" };
+}
+/** 本机待上传队列里的 id 一律存 wire 表名，取回本地表名时剥掉语言前缀 */
+const baseTbl = (wire: string) => parseWireTbl(wire).tbl;
 
 /** 同步用的键：自增 id 的表（logs、memory）换成跨设备不变的键 */
 function keyOf(tbl: Tbl, row: Row): string | null {
@@ -70,19 +84,19 @@ function hook() {
     t.hook("creating", (_pk, obj, tx) => {
       if (!isSync(tx)) {
         const k = keyOf(tbl, obj as Row);
-        if (k) markDirty(`${tbl}\u0001${k}`);
+        if (k) markDirty(`${toWireTbl(tbl)}\u0001${k}`);
       }
     });
     t.hook("updating", (mods, _pk, obj, tx) => {
       if (!isSync(tx)) {
         const k = keyOf(tbl, { ...(obj as Row), ...(mods as Row) });
-        if (k) markDirty(`${tbl}\u0001${k}`);
+        if (k) markDirty(`${toWireTbl(tbl)}\u0001${k}`);
       }
     });
     t.hook("deleting", (_pk, obj, tx) => {
       if (!isSync(tx)) {
         const k = keyOf(tbl, obj as Row);
-        if (k) markDirty(`${tbl}\u0001${k}`);
+        if (k) markDirty(`${toWireTbl(tbl)}\u0001${k}`);
       }
     });
   }
@@ -142,10 +156,14 @@ async function applyRow(tbl: string, k: string, row: unknown) {
   });
 }
 
-/** 存在 localStorage 的外刊标注、已读记录（按当前账号作用域隔离） */
+/**
+ * 存在 localStorage 的外刊标注、已读记录与实训进度。
+ * 键名是 `<base>:<scope>`，scope = ACCOUNT_SCOPE（已含语言前缀，如 `ja:guest` / `ja:u1` / `guest` / `u1`）。
+ * wire 上的 kv 键 base 也带语言前缀（日语为 `ja:yz-...`），避免和服务端上英语的同一个键互相覆盖。
+ */
 function kvSnapshot(): Record<string, string> {
   const out: Record<string, string> = {};
-  const suffix = `:${ACTIVE_ACCOUNT ? `u${ACTIVE_ACCOUNT.uid}` : "guest"}`;
+  const suffix = `:${ACCOUNT_SCOPE}`;
   for (let i = 0; i < localStorage.length; i++) {
     const rawKey = localStorage.key(i)!;
     if (!rawKey.endsWith(suffix)) continue;
@@ -194,8 +212,11 @@ export async function syncNow() {
       const ids = first ? Object.keys(out).slice(0, 1500) : [];
       const push = await Promise.all(
         ids.map(async (id) => {
-          const [tbl, k] = id.split("\u0001");
-          return { tbl, k, row: await currentRow(tbl as Tbl, k), t: out[id] };
+          const [wire, k] = id.split("\u0001");
+          const base = baseTbl(wire);
+          // 队列里的 kv id 固定写 "kv\u0001<base>"；日语模式下 wire 表名要带语言前缀
+          const outTbl = base === "kv" ? toWireTbl("kv") : wire;
+          return { tbl: outTbl, k, row: await currentRow(base as Tbl, k), t: out[id] };
         }),
       );
       const r = await fetch("/api/sync", {
@@ -215,7 +236,16 @@ export async function syncNow() {
       for (const id of ids) if (now[id] === out[id]) delete now[id];
       localStorage.setItem(OUT, JSON.stringify(now));
       const pend = readOut();
-      for (const it of x.pull) if (!(pend[`${it.tbl}\u0001${it.k}`] > it.t)) await applyRow(it.tbl, it.k, it.row);
+      const lang = getActiveLang();
+      for (const it of x.pull) {
+        // 只应用当前语言的数据：日语模式下跳过英语（不带前缀）的行，反之亦然
+        const { tbl, code } = parseWireTbl(it.tbl);
+        if (code !== lang) continue;
+        // 本机待上传队列里非 kv 存 wire 表名（含语言前缀），kv 固定存 "kv\u0001<base>"
+        const pendKey = tbl === "kv" ? `kv\u0001${it.k}` : `${it.tbl}\u0001${it.k}`;
+        if (pend[pendKey] > it.t) continue;
+        await applyRow(tbl, it.k, it.row);
+      }
       localStorage.setItem(SEQ, String(x.seq));
       more = x.more;
       first = false;
@@ -308,7 +338,7 @@ export async function claimGuestRecords(): Promise<number> {
           } else {
             await target.put(row as never);
           }
-          out[`${tbl}\u0001${k}`] = 1;
+          out[`${toWireTbl(tbl)}\u0001${k}`] = 1;
           imported++;
         }
       });

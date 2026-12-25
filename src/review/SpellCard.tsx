@@ -7,21 +7,24 @@ import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui";
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ");
+// NFKC：日文输入法常打出全角英数/半角浊点，先统一再比较；英文行为不变
+const norm = (s: string) => s.normalize("NFKC").trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ");
 
-/** 逐字母对照：对的墨色，错的红色，少写的位置画一道红色短线 */
+/** 逐字母对照：对的墨色，错的红色，少写的位置画一道红色短线（按码点比对，日文汉字/假名不被代理对拆开） */
 function Letters({ typed, answer }: { typed: string; answer: string }) {
-  const n = Math.max(typed.length, answer.length);
+  const t = Array.from(typed);
+  const a = Array.from(answer);
+  const n = Math.max(t.length, a.length);
   return (
     <div className="serif flex flex-wrap justify-center gap-x-[3px] text-[34px] leading-[44px] tracking-[0.02em]" aria-label={`你拼的是 ${typed}`}>
       {Array.from({ length: n }, (_, i) => {
-        const t = typed[i];
-        const ok = t !== undefined && t.toLowerCase() === answer[i]?.toLowerCase();
-        return t === undefined ? (
+        const ch = t[i];
+        const ok = ch !== undefined && ch.toLowerCase() === a[i]?.toLowerCase();
+        return ch === undefined ? (
           <span key={i} className="inline-block w-[0.5em] translate-y-[-0.18em] self-end border-b-2 border-[var(--red)]" />
         ) : (
           <span key={i} className={ok ? "text-[var(--ink)]" : "text-[var(--red)]"}>
-            {t === " " ? " " : t}
+            {ch === " " ? " " : ch}
           </span>
         );
       })}
@@ -84,7 +87,9 @@ export function SpellCard({ word, entry, mode, onResult }: { word: string; entry
     if (n >= 3) finish(spellGrade(n, true));
   };
 
-  const hint = wrong >= 2 ? `${answer[0]}${answer.slice(1).replace(/[^ \-']/g, "_")}` : null;
+  const answerChars = Array.from(answer);
+  // 错 2 次给首字提示：空格、连字符、撇号、日文长音符与叠字符号照原样露出，其余用下划线
+  const hint = wrong >= 2 ? `${answerChars[0]}${answerChars.slice(1).join("").replace(/[^ \-'ー々]/g, "_")}` : null;
   const meaning = entry ? shortTranslation(entry, 3) : "";
 
   return (

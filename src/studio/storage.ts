@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import Dexie, { type EntityTable } from "dexie";
 import { IDBKeyRange as fakeIDBKeyRange, indexedDB as fakeIndexedDB } from "fake-indexeddb";
-import { ACTIVE_ACCOUNT, scopedKey } from "@/lib/account";
+import { ACTIVE_ACCOUNT, ACCOUNT_SCOPE, scopedKey } from "@/lib/account";
+import { getActiveLang } from "@/lib/lang";
 import { memoryDb } from "@/lib/db";
 
 /**
- * 听说实训进度（存在 localStorage `yz-studio-progress:<scope>` 并由 src/lib/sync.ts 按账号跨设备同步）
- * 与独立录音库 `yingyu-studio-audio`（按账号隔离，不改动主库 db.ts schema）
+ * 听说实训进度（存在 localStorage `yz-studio-progress[:<scope>]` 并由 src/lib/sync.ts 按账号跨设备同步）
+ * 与独立录音库 `yingyu-studio-audio[:<scope>]`（按账号隔离，不改动主库 db.ts schema）
+ * 多语言：scope 已包含语言前缀（见 account.ts），日语进度与录音不会和英语互相覆盖；
+ * 英语未登录沿用旧键、旧库名，老数据零迁移。
  */
 export interface DictationStat {
   bestAcc: number;
@@ -50,7 +53,8 @@ function emptyProgress(): StudioProgress {
 export function readStudioProgress(): StudioProgress {
   try {
     let raw = localStorage.getItem(PROGRESS_KEY);
-    if (!raw && !ACTIVE_ACCOUNT) {
+    // 旧版未分语言的 raw key 只属于英语访客；日语访客不能把它当自己的进度
+    if (!raw && !ACTIVE_ACCOUNT && getActiveLang() === "en") {
       raw = localStorage.getItem(RAW_PROGRESS_KEY);
       if (raw) {
         try {
@@ -148,9 +152,10 @@ export interface StudioRecordingRow {
   createdAt: number;
 }
 
-const STUDIO_AUDIO_DB = ACTIVE_ACCOUNT
-  ? `yingyu-studio-audio:u${ACTIVE_ACCOUNT.uid}`
-  : "yingyu-studio-audio";
+// 英语未登录沿用旧库名 yingyu-studio-audio，英语已登录沿用 yingyu-studio-audio:u<uid>；
+// 日语一律带语言前缀 yingyu-studio-audio:ja:guest / yingyu-studio-audio:ja:u<uid>，与英语录音互相隔离。
+const STUDIO_AUDIO_DB =
+  ACTIVE_ACCOUNT || getActiveLang() === "ja" ? `yingyu-studio-audio:${ACCOUNT_SCOPE}` : "yingyu-studio-audio";
 
 const studioAudioDb = new Dexie(
   STUDIO_AUDIO_DB,
@@ -209,7 +214,8 @@ export function writeStudioProgressRaw(data: Partial<StudioProgress> | null | un
   if (!data || typeof data !== "object") {
     try {
       localStorage.removeItem(PROGRESS_KEY);
-      if (!ACTIVE_ACCOUNT) localStorage.removeItem(RAW_PROGRESS_KEY);
+      // 旧版 raw key 只属于英语访客，清数据时不要误删日语访客的
+      if (!ACTIVE_ACCOUNT && getActiveLang() === "en") localStorage.removeItem(RAW_PROGRESS_KEY);
     } catch {
       // 忽略
     }

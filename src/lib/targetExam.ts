@@ -1,5 +1,5 @@
 import type { ExamId } from "./papers";
-import { defaultExamFor, normalizeLang, type LangCode } from "./lang";
+import { defaultExamFor, getActiveLang, normalizeLang, type LangCode } from "./lang";
 import { setSettings, type Settings } from "./settings";
 
 export interface TargetExamMeta {
@@ -150,29 +150,41 @@ export function inferExamFromName(examName?: string | null): ExamId | null {
   return null;
 }
 
+/** 考种是否属于这个学习语言（"kaoyan2" 先归一为 kaoyan1）；未登录/未知语言按当前学习语言处理 */
+function examInLang(exam: ExamId, lang: LangCode): boolean {
+  const meta = TARGET_EXAM_MAP[exam];
+  return !!meta && meta.lang === lang;
+}
+
 export function resolveTargetExam(
   settings: Pick<Settings, "targetExam" | "examName" | "lastExam">,
+  lang: LangCode = getActiveLang(),
 ): ExamId {
-  if (settings.targetExam) return normalizeTargetExam(settings.targetExam);
-  const fromName = inferExamFromName(settings.examName);
-  if (fromName) return fromName;
-  if (settings.lastExam) return normalizeTargetExam(settings.lastExam);
-  return defaultExamFor();
+  // 目标/推断/上次考种逐个看：只认属于当前学习语言的那一个，避免英语考种残留在日语列表里
+  for (const raw of [settings.targetExam, inferExamFromName(settings.examName), settings.lastExam]) {
+    if (!raw) continue;
+    const exam = normalizeTargetExam(raw);
+    if (examInLang(exam, lang)) return exam;
+  }
+  return defaultExamFor(lang);
 }
 
 export function getTargetMeta(exam?: string | null): TargetExamMeta {
-  return TARGET_EXAM_MAP[normalizeTargetExam(exam)] ?? TARGET_EXAMS[1];
+  const norm = normalizeTargetExam(exam);
+  return TARGET_EXAM_MAP[norm] ?? TARGET_EXAM_MAP[defaultExamFor()] ?? TARGET_EXAMS[1];
 }
 
 export async function applyTargetExam(
   exam: ExamId,
   opts?: { examDate?: string | null; syncBook?: boolean },
 ): Promise<void> {
+  const lang = getActiveLang();
   const norm = normalizeTargetExam(exam);
-  const meta = getTargetMeta(norm);
+  // 不属于当前学习语言的考种不写入设置，收敛到当前语言的默认考种
+  const meta = examInLang(norm, lang) ? TARGET_EXAM_MAP[norm] : TARGET_EXAM_MAP[defaultExamFor(lang)];
   const patch: Partial<Settings> = {
-    targetExam: norm,
-    lastExam: norm,
+    targetExam: meta.id,
+    lastExam: meta.id,
     examName: meta.name,
   };
   if (opts?.examDate !== undefined) {
