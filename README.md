@@ -262,6 +262,17 @@ npm run dev
 
 </details>
 
+### 发版（GitHub Actions，推 tag 触发）
+
+`.github/workflows/` 里两条发布流水线，统一用**推 tag** 触发（`workflow_dispatch` 的手动按钮只在默认分支有 workflow 文件时才会出现，所以不依赖它；`main` 保持与上游镜像一致，workflow 文件在特性分支上也能被 tag push 触发）：
+
+| 流水线 | 触发 tag | 做的事 |
+| --- | --- | --- |
+| `Windows Release` | `cetpath-v*`（如 `cetpath-v0.1.1`） | 下载 ECDICT + Tomoshi 词典源 → 构建英/日词典 → `tauri build` → 把 `CETPath_<version>_x64-setup.exe` / `..._en-US.msi` 上传（`--clobber` 覆盖）到该 tag 的 Release |
+| `Android APK` | `android-v*` | 构建 aarch64 APK 上传 artifact（tag 走 release 构建，需先在仓库 secrets 配好 `ANDROID_KEY_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`） |
+
+发版步骤：改 `package.json` 与 `src-tauri/tauri.conf.json` 的 `version`（保持一致）→ 提交 → 打附注 tag → `git push origin <tag>`，等 Actions 跑完即可。
+
 ### 部署自用 AI 代理与云同步后端（可选）
 
 ```bash
