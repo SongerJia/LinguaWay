@@ -178,6 +178,9 @@ export default defineConfig({
     }),
   ],
   server: {
+    // Tauri dev 的 devUrl 固定写的是 http://localhost:5173：端口被占时直接报错，不要悄悄换端口让壳连不上
+    port: 5173,
+    strictPort: true,
     // 查词在线兜底（src/lib/youdao.ts）：开发时也转发到有道，和线上 nginx 的 /yd/ 一样
     proxy: {
       // AI 助教后端（server/agent_server.py）：开发时本机跑在 8787，线上 nginx 同样转发

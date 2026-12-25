@@ -20,6 +20,7 @@ import { loadMe } from "./lib/auth";
 import { HomePage } from "./pages/Home";
 import { IS_PREVIEW, installOwnModel, installPreview } from "./lib/preview";
 import { NotFoundPage } from "./pages/NotFound";
+import { IS_TAURI } from "./lib/runtime";
 
 /*
  * 页面按需加载：首页只带首页的代码；做题页（连同 pdf.js、听力条、画笔）、统计图表、背词等各自一包，
@@ -113,7 +114,8 @@ idle(() => {
   loaders.forEach((l, i) => setTimeout(() => void l().catch(() => {}), 300 * (i + 1)));
 });
 
-registerSW({ immediate: true });
+// Tauri 桌面壳里的静态资源由壳直接提供，没有 Service Worker 要注册
+if (!IS_TAURI) registerSW({ immediate: true });
 
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;

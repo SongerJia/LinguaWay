@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { PREVIEW_MODEL_KEY } from "./preview";
+import { IS_TAURI } from "./runtime";
 
 const TABLES = ["vocab", "cards", "logs", "attempts", "days", "settings", "marks", "mastery", "memory", "chats", "ieltsAttempts", "ieltsMastery", "ieltsSpeaking"] as const;
 const MOVED = "yz-moved-https";
@@ -11,7 +12,8 @@ const timeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<
 /** 站点从 http 换到 https 后，浏览器把两边当成两个站：本地数据要搬一次。
  *  在 http 页上：把本地数据交给服务器暂存，带着取件码跳到 https；返回 true 表示正在跳走。搬不了就留在 http，不丢数据 */
 export async function leaveHttp(): Promise<boolean> {
-  if (!import.meta.env.PROD || location.protocol !== "http:" || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return false;
+  // Tauri 壳的页面源是 http://tauri.localhost（不是 localhost），也不是线上站点：不搬数据、不跳 https
+  if (IS_TAURI || !import.meta.env.PROD || location.protocol !== "http:" || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return false;
   const target = new URL(location.href);
   target.protocol = "https:";
   try {
@@ -54,6 +56,7 @@ export async function leaveHttp(): Promise<boolean> {
 
 /** 在 https 页上：地址里带着取件码，就把 http 那边的数据并进来。搬不成就退回 http（返回 true 表示正在跳走），下次打开再搬 */
 export async function takeHandoff(): Promise<boolean> {
+  if (IS_TAURI) return false;
   const url = new URL(location.href);
   const tok = url.searchParams.get("handoff");
   if (!tok) return false;

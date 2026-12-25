@@ -9,6 +9,9 @@
     "build": "python -I scripts/export_agent_prompts.py && tsc -b && vite build",
     "build:preview": "python -I scripts/export_agent_prompts.py && tsc -b && vite build --mode preview",
     "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
     "typecheck": "tsc -b",
     "build:dict": "node scripts/build-dict.mjs",
     "build:context-phrases": "python -I scripts/build_context_phrases.py",
@@ -33,6 +36,7 @@
   "dependencies": {
     "@fontsource/source-serif-4": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
+    "@tauri-apps/api": "^2.13.0",
     "clsx": "^2.1.1",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
@@ -48,6 +52,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.8",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
