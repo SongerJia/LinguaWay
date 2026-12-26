@@ -9,6 +9,8 @@ import { setSetting, useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { cn, timeAgo } from "@/lib/utils";
 import { Button, EmptyState, LoadingBlock, PageHeader, Segmented } from "@/components/ui";
+import { ImportLocalPapers } from "@/components/ImportLocalPapers";
+import { IS_TAURI } from "@/lib/runtime";
 import { KIND_PIXELS, PixelIcon } from "@/components/PixelIcon";
 import { Bubbles, PaperThumb, StickyTab, jumpToYear, useCurrentYear } from "@/components/paper-ui";
 import { IeltsPracticeView } from "@/ielts/components/IeltsPracticeView";
@@ -116,6 +118,7 @@ export function PracticePage() {
       <PageHeader
         title="专项训练"
         desc={`当前目标：${targetMeta.name} · 按题型逐篇拆分精练，练习模式选完即判、即时查看解析。`}
+        actions={!ieltsMode && IS_TAURI ? <ImportLocalPapers /> : undefined}
       />
 
       {ieltsMode ? (
@@ -124,7 +127,14 @@ export function PracticePage() {
         <>
           {error && <EmptyState title="试卷目录加载失败" desc={error} />}
           {!index && !error && <LoadingBlock />}
-          {index && !kinds.length && <EmptyState icon={<Target className="size-[22px]" />} title={`还没有收录${EXAMS.find((e) => e.id === exam)?.name}`} desc="收录真题后，这里会按题型列出每套卷子的各个部分。" />}
+          {index && !kinds.length && (
+            <EmptyState
+              icon={<Target className="size-[22px]" />}
+              title={`还没有收录${EXAMS.find((e) => e.id === exam)?.name}`}
+              desc={IS_TAURI ? "导入自己合法持有的试卷（.json / .pdf）后，这里会按题型列出每套卷子的各个部分；格式见 docs/试卷数据格式.md。" : "收录试卷后，这里会按题型列出每套卷子的各个部分。"}
+              action={IS_TAURI ? <ImportLocalPapers /> : undefined}
+            />
+          )}
 
           {/* 文具盒：每种题型一格——图标、名称、已练几篇、正确率（答够 5 题才显示）。选中的一格抬起来，左边一道品牌蓝 */}
           {kinds.length > 0 && (

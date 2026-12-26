@@ -65,7 +65,7 @@ export function IeltsPracticeView({ exam }: { exam: IeltsExamId }) {
     return (
       <EmptyState
         title="还没有雅思题库"
-        desc="雅思真题 / 机经属版权资料，不随安装包附带。浏览器版请把题库放到 public/ielts 后重新构建；安装版可使用带题库的构建。"
+        desc="雅思真题 / 机经属版权资料，不随安装包附带。浏览器版请把题库放到 public/ielts 后重新构建（格式见 docs/试卷数据格式.md）；英语与日语试卷请在「真题训练」对应的英语 / 日语考种下使用「导入本地试卷」。"
       />
     );
 

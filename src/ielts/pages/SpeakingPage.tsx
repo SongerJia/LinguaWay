@@ -101,7 +101,7 @@ export function SpeakingPage() {
         <PageHeader title="雅思口语练习" desc="分段准备倒计时、麦克风录音回放与 AI 考官点评。" />
         <EmptyState
           title="尚未导入本地雅思口语题库"
-          desc="当前纯净数据包未内置口语题库（public/ielts/speaking.json）。你可以在本地导入个人合法持有的口语练习材料，或在左下角切换四六级/考研体验内置口语训练台。"
+          desc="当前纯净数据包未内置雅思口语题库（public/ielts/speaking.json）。请把个人合法持有的口语题库放到该文件后重新构建；或点侧边栏底部的备考目标切到四级 / 六级 / 考研，使用内置口语训练台。"
         />
       </div>
     );
