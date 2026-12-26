@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { jaDeinflectForms } from "../src/lib/jaInflect.ts";
+import { jaDeinflect, jaDeinflectForms } from "../src/lib/jaInflect.ts";
 import { tokenizeWords } from "../src/lib/tokenize.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -40,6 +40,10 @@ for (const [surface, lemma] of [
 assert.equal(tokenizeWords("Don't stop.", "en").length, 2);
 assert.ok(tokenizeWords("今日はいい天気ですね。", "ja").length >= 4);
 ok("英语 / 日语分词");
+
+// 3b) 去活用原因标签（查词卡片显示「活用形·ます形」等）
+assert.equal(jaDeinflect("食べました")[0]?.reason, "ます形");
+ok("去活用原因标签");
 
 // 4) Python 脚本语法
 const py = readdirSync(path.join(root, "scripts")).filter((f) => f.endsWith(".py"));

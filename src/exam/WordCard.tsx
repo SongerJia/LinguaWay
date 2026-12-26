@@ -5,6 +5,7 @@ import { useAgentEnabled } from "@/lib/agent";
 import { findContextPhrase, getCachedContextPhrase, loadContextPhrases, lookupContextPhraseOnline, normalizePhraseKey, type ContextPhraseFile } from "@/lib/contextPhrases";
 import { db } from "@/lib/db";
 import { coreLines, lookup, phonetic, TAG_LABELS, translationLines, type LookupResult } from "@/lib/dict";
+import { activeProfile } from "@/lib/lang";
 import { addToVocab, removeFromVocab, setVocabSourceSense } from "@/lib/learning";
 import { addMethod, hasSentenceMethod } from "@/lib/methods";
 import { findPhrases, type PhraseHit } from "@/lib/phrases";
@@ -544,6 +545,11 @@ export function WordCard({
   const hasMore = lines.length > 2 || Boolean(result && !parts && result.entry.k) || tags.length > 0;
   const title = result && !parts ? result.entry.w : onlineMain ? online!.entry.w : (result?.query ?? word);
   const phone = result && !parts ? phonetic(result.entry) : onlineMain ? online!.entry.p : undefined;
+  // 日语词典 p 是假名读音：含汉字的词条用 <ruby> 给整词注音（没有逐字对齐数据时整词注音比塞在旁边更易读）
+  const kanaReading = activeProfile().code === "ja" && phone && /^[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}ー々]+$/u.test(phone.replace(/^\/|\/$/g, ""))
+    ? phone.replace(/^\/|\/$/g, "")
+    : undefined;
+  const showRuby = !!kanaReading && /[\p{Script=Han}]/u.test(title);
   const tokens = ctx?.tokens ?? [];
   const win: [number, number] | null = ctx && tokens.length > 1 ? [Math.max(0, ctx.at - 8), Math.min(tokens.length - 1, ctx.at + 8)] : null;
   const tr = showTrans && hit.sentence ? trans(hit.sentence) : null;
@@ -600,9 +606,16 @@ export function WordCard({
           <div className="flex min-h-11 items-center gap-1.5">
             {result || onlineMain ? (
               <>
-                <span className="serif max-w-[80%] shrink-0 truncate text-[22px] leading-8 font-semibold text-[var(--ink)]">{title}</span>
-                {/* 地方不够先截音标，词本身要完整 */}
-                {phone && <span className="min-w-0 truncate font-[family-name:var(--font-mono)] text-[14px] text-[var(--ink-500)]">{phone}</span>}
+                {showRuby ? (
+                  <ruby className="serif max-w-[80%] shrink-0 truncate text-[22px] leading-8 font-semibold text-[var(--ink)]">
+                    {title}
+                    <rt className="font-[family-name:var(--font-mono)] text-[11px] leading-4 font-normal text-[var(--ink-500)]">{kanaReading}</rt>
+                  </ruby>
+                ) : (
+                  <span className="serif max-w-[80%] shrink-0 truncate text-[22px] leading-8 font-semibold text-[var(--ink)]">{title}</span>
+                )}
+                {/* 地方不够先截音标，词本身要完整；日语已用 ruby 注音的不再重复显示 */}
+                {phone && !showRuby && <span className="min-w-0 truncate font-[family-name:var(--font-mono)] text-[14px] text-[var(--ink-500)]">{phone}</span>}
                 <button type="button" onClick={() => speak(title)} aria-label="发音" className="flex size-10 flex-none items-center justify-center rounded-full text-[var(--ink-700)] transition hover:bg-[var(--fill-quiet)] active:bg-[var(--fill-quiet)]">
                   <SpeakerHigh className="size-5" />
                 </button>

@@ -235,3 +235,30 @@ export async function openPapersDir(): Promise<void> {
   if (!IS_TAURI) return;
   await invoke("open_papers_dir");
 }
+
+export interface LibraryReport {
+  files: number;
+  bytes: number;
+  papers: number;
+  issues: string[];
+  orphans: number;
+  orphanBytes: number;
+}
+
+/** 资料库体检：占用、损坏试卷、缺失资源、孤立文件 */
+export async function userPapersReport(): Promise<LibraryReport | null> {
+  if (!IS_TAURI) return null;
+  try {
+    const r = await invoke<Omit<LibraryReport, "orphanBytes"> & { orphan_bytes: number }>("user_papers_report");
+    return { ...r, orphanBytes: r.orphan_bytes };
+  } catch {
+    return null;
+  }
+}
+
+/** 清理不被任何试卷引用的孤立文件，返回删除个数与释放字节 */
+export async function cleanupUserPapers(): Promise<{ deleted: number; bytes: number }> {
+  if (!IS_TAURI) return { deleted: 0, bytes: 0 };
+  const [deleted, bytes] = await invoke<[number, number]>("cleanup_user_papers");
+  return { deleted, bytes };
+}

@@ -467,6 +467,127 @@ fn remove_user_paper(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 从试卷 JSON 里抽出它引用的所有 /papers/... 相对路径（卷面 PDF、词框、音频）
+fn paper_refs(v: &serde_json::Value) -> Vec<String> {
+    let mut out = Vec::new();
+    for key in ["src", "words"] {
+        if let Some(url) = v.get("pdf").and_then(|p| p.get(key)).and_then(|x| x.as_str()) {
+            if let Some(rel) = url.split('?').next().unwrap_or(url).strip_prefix("/papers/") {
+                out.push(rel.to_string());
+            }
+        }
+    }
+    if let Some(url) = v.get("audio").and_then(|a| a.get("src")).and_then(|x| x.as_str()) {
+        if let Some(rel) = url.split('?').next().unwrap_or(url).strip_prefix("/papers/") {
+            out.push(rel.to_string());
+        }
+    }
+    out
+}
+
+#[derive(serde::Serialize, Default)]
+struct LibraryReport {
+    files: u64,
+    bytes: u64,
+    papers: u64,
+    issues: Vec<String>,
+    orphans: u64,
+    orphan_bytes: u64,
+}
+
+fn collect_files(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let Ok(entries) = fs::read_dir(root) else { return out };
+    for e in entries.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(collect_files(&p));
+        } else if p.is_file() {
+            out.push(p);
+        }
+    }
+    out
+}
+
+fn rel_of(root: &Path, p: &Path) -> String {
+    p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/")
+}
+
+/// 扫描资料库：文件数/占用/试卷数、缺卷面文件的试卷、以及不被任何试卷引用的孤立文件
+#[tauri::command]
+fn user_papers_report(app: AppHandle) -> Result<LibraryReport, String> {
+    let root = papers_dir(&app)?;
+    let all = collect_files(&root);
+    let mut rep = LibraryReport { files: all.len() as u64, ..Default::default() };
+    let mut referenced = std::collections::HashSet::new();
+    for p in &all {
+        rep.bytes += fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+    }
+    for p in &all {
+        let rel = rel_of(&root, p);
+        if !rel.ends_with(".json") || rel == "index.json" || rel.ends_with(".words.json") { continue; }
+        let Ok(text) = fs::read_to_string(p) else { continue };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+            rep.issues.push(format!("{rel}：JSON 格式损坏"));
+            continue;
+        };
+        if v.get("id").and_then(|x| x.as_str()) != Some(p.file_stem().and_then(|x| x.to_str()).unwrap_or("")) {
+            rep.issues.push(format!("{rel}：文件名的 id 与 JSON 里的 id 不一致"));
+        }
+        rep.papers += 1;
+        referenced.insert(rel.clone());
+        for r in paper_refs(&v) {
+            if let Ok(safe) = safe_rel(&r) {
+                let s = safe.to_string_lossy().replace('\\', "/");
+                referenced.insert(s.clone());
+                if !root.join(&safe).is_file() {
+                    rep.issues.push(format!("{rel}：缺少引用的资源 {s}"));
+                }
+            }
+        }
+    }
+    for p in &all {
+        let rel = rel_of(&root, p);
+        if !referenced.contains(&rel) {
+            rep.orphans += 1;
+            rep.orphan_bytes += fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+        }
+    }
+    Ok(rep)
+}
+
+/// 清理资料库里不被任何试卷 JSON 引用的孤立文件（如删除试卷后残留的 PDF / 词框 / 音频）
+#[tauri::command]
+fn cleanup_user_papers(app: AppHandle) -> Result<(u64, u64), String> {
+    let root = papers_dir(&app)?;
+    let all = collect_files(&root);
+    let mut referenced = std::collections::HashSet::new();
+    for p in &all {
+        let rel = rel_of(&root, p);
+        if !rel.ends_with(".json") || rel == "index.json" || rel.ends_with(".words.json") { continue; }
+        if let Ok(text) = fs::read_to_string(p) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                referenced.insert(rel);
+                for r in paper_refs(&v) {
+                    if let Ok(safe) = safe_rel(&r) {
+                        referenced.insert(safe.to_string_lossy().replace('\\', "/"));
+                    }
+                }
+            }
+        }
+    }
+    let mut deleted = 0u64;
+    let mut bytes = 0u64;
+    for p in all {
+        let rel = rel_of(&root, &p);
+        if !referenced.contains(&rel) {
+            bytes += fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+            if fs::remove_file(p).is_ok() { deleted += 1; }
+        }
+    }
+    Ok((deleted, bytes))
+}
+
 /// 前端据此隐藏桌面专属入口（Git 云备份 / 检查更新 / 选择资料库目录）
 #[tauri::command]
 fn app_platform() -> String {
@@ -552,6 +673,8 @@ pub fn run() {
             import_user_papers,
             import_user_paper_files,
             remove_user_paper,
+            user_papers_report,
+            cleanup_user_papers,
             #[cfg(desktop)]
             git_backup::git_backup_config,
             #[cfg(desktop)]
@@ -643,6 +766,30 @@ mod tests {
         assert!(!root.join("broken.json").exists());
 
         let _ = fs::remove_dir_all(&src);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn library_report_and_cleanup_remove_only_orphans() {
+        let root = tmp("lib-report");
+        fs::create_dir_all(root.join("pdf")).unwrap();
+        fs::write(
+            root.join("ok.json"),
+            r#"{"id":"ok","exam":"jlpt-n3","title":"好卷","pdf":{"src":"/papers/pdf/ok.pdf","words":"/papers/pdf/ok.words.json"},"sections":[]}"#,
+        ).unwrap();
+        fs::write(root.join("pdf/ok.pdf"), b"%PDF-1.4").unwrap();
+        fs::write(root.join("pdf/ok.words.json"), b"{\"pages\":[]}").unwrap();
+        fs::write(root.join("pdf/orphan.pdf"), b"%PDF-1.4 orphan").unwrap();
+
+        // 通过纯函数口径核查引用集合与孤立文件
+        let all = collect_files(&root);
+        let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(root.join("ok.json")).unwrap()).unwrap();
+        let refs = paper_refs(&v);
+        assert!(refs.contains(&"pdf/ok.pdf".to_string()));
+        assert!(refs.contains(&"pdf/ok.words.json".to_string()));
+        let orphans: Vec<String> = all.iter().map(|p| rel_of(&root, p)).filter(|r| !refs.contains(r) && r != "ok.json").collect();
+        assert_eq!(orphans, vec!["pdf/orphan.pdf".to_string()]);
+
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -358,7 +358,7 @@ async function lookupJapanese(query: string): Promise<LookupResult | null> {
     }
     if (!base) continue;
     const r = await lookupPlain(cand.form);
-    if (r) return { ...r, query, form: r.form ? `${r.form}（活用形）` : "活用形" };
+    if (r) return { ...r, query, form: r.form ? `${r.form}（活用形·${cand.reason || "变形"}）` : `活用形·${cand.reason || "变形"}` };
   }
   return null;
 }

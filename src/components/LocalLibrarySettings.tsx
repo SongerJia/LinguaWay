@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { invalidatePaperIndex } from "@/lib/papers";
 import { IS_DESKTOP } from "@/lib/runtime";
-import { choosePapersDir, openPapersDir, papersDirInfo, setPapersDir, type PapersDirInfo } from "@/lib/userPapers";
+import { choosePapersDir, cleanupUserPapers, openPapersDir, papersDirInfo, setPapersDir, userPapersReport, type LibraryReport, type PapersDirInfo } from "@/lib/userPapers";
 
 function sizeText(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -16,11 +16,13 @@ function sizeText(bytes: number): string {
  */
 export function LocalLibrarySettings() {
   const [info, setInfo] = useState<PapersDirInfo | null>(null);
-  const [busy, setBusy] = useState<"" | "choose" | "reset" | "open">("");
+  const [report, setReport] = useState<LibraryReport | null>(null);
+  const [busy, setBusy] = useState<"" | "choose" | "reset" | "open" | "clean">("");
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = () => {
     void papersDirInfo().then((v) => v && setInfo(v));
+    void userPapersReport().then(setReport);
   };
 
   useEffect(() => {
@@ -74,6 +76,22 @@ export function LocalLibrarySettings() {
     }
   };
 
+  const clean = async () => {
+    if (!report?.orphans) return;
+    if (!confirm(`清理 ${report.orphans} 个孤立文件（释放约 ${sizeText(report.orphanBytes)}）？只删不被任何试卷 JSON 引用的文件，试卷本体不会动。`)) return;
+    setBusy("clean");
+    setMsg(null);
+    try {
+      const r = await cleanupUserPapers();
+      setMsg(`已清理 ${r.deleted} 个文件，释放 ${sizeText(r.bytes)}`);
+      refresh();
+    } catch (e) {
+      setMsg(`清理失败：${(e as Error).message}`);
+    } finally {
+      setBusy("");
+    }
+  };
+
   return (
     <div className="border-t border-[var(--line-soft)] px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -115,6 +133,24 @@ export function LocalLibrarySettings() {
         )}
       </div>
       {msg && <div className="mt-1.5 text-[12.5px] leading-4 text-[var(--ink-500)]">{msg}</div>}
+      {report && (report.issues.length > 0 || report.orphans > 0) && (
+        <div className="mt-3 rounded-[10px] border border-[var(--line)] bg-[var(--paper-50)] p-3 text-[12.5px] leading-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium">资料库体检 · {report.papers} 套试卷</span>
+            {report.orphans > 0 && (
+              <button type="button" className="pill" disabled={busy !== ""} onClick={() => void clean()}>
+                {busy === "clean" ? "清理中…" : `清理 ${report.orphans} 个孤立文件（${sizeText(report.orphanBytes)}）`}
+              </button>
+            )}
+          </div>
+          {report.issues.length > 0 && (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[var(--ink-500)]">
+              {report.issues.slice(0, 6).map((s) => <li key={s}>{s}</li>)}
+              {report.issues.length > 6 && <li>……还有 {report.issues.length - 6} 条</li>}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
