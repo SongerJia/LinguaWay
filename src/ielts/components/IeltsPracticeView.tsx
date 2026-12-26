@@ -61,6 +61,13 @@ export function IeltsPracticeView({ exam }: { exam: IeltsExamId }) {
 
   if (error) return <EmptyState title="加载雅思专项失败" desc={error} />;
   if (!index) return <LoadingBlock text="正在准备雅思专项训练…" />;
+  if ((index.papers ?? []).length === 0)
+    return (
+      <EmptyState
+        title="还没有雅思题库"
+        desc="雅思真题 / 机经属版权资料，不随安装包附带。浏览器版请把题库放到 public/ielts 后重新构建；安装版可使用带题库的构建。"
+      />
+    );
 
   const cards: { id: PracticeTab; label: string; icon: "headphones" | "book" | "pen" | "notebook"; sub: string }[] = [
     {

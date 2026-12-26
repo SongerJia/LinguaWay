@@ -123,6 +123,13 @@ export function IeltsPapersView({ exam }: { exam: IeltsExamId }) {
 
   if (error) return <EmptyState title="雅思题库目录加载失败" desc={error} />;
   if (!index) return <LoadingBlock text="正在读取雅思题库目录…" />;
+  if ((index.papers ?? []).length === 0)
+    return (
+      <EmptyState
+        title="还没有雅思题库"
+        desc="雅思真题 / 机经属版权资料，不随安装包附带。浏览器版请把题库放到 public/ielts 后重新构建；安装版可使用带题库的构建，或在「真题训练」页用「导入本地试卷」。"
+      />
+    );
 
   const historyRuns = historyEntry ? (byPaper.get(historyEntry.id)?.runs ?? []) : [];
   const launcherSkillRuns = launcher

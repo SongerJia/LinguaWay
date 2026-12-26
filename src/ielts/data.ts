@@ -30,9 +30,16 @@ async function fetchJson<T>(url: string, optionalFallback?: T): Promise<T> {
         return optionalFallback;
       }
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-      if (isHtml) throw new Error(`${url}: HTTP 404`);
+      // Tauri 的 asset 协议找不到文件会回退 index.html，状态 200，MIME 还按 .json 判成 application/json：
+      // 不能只看 content-type，只能看正文（parseJsonText 对 HTML 返回 null）。拿不到就当没有数据（空题库）。
       const d = parseJsonText<T>(await r.text());
-      if (d === null) throw new Error(`${url}: 不是有效的 JSON`);
+      if (d === null) {
+        if (optionalFallback !== undefined) {
+          resolved.set(url, optionalFallback);
+          return optionalFallback;
+        }
+        throw new Error(isHtml ? `${url}: HTTP 404` : `${url}: 不是有效的 JSON`);
+      }
       resolved.set(url, d);
       return d;
     });

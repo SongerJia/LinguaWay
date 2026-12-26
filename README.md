@@ -250,6 +250,7 @@ npm run dev
    - **日语（JLPT）卷面**：没有英文那套空格切词，用 `npm run words:ja -- 原卷.pdf public/papers/pdf/<id>.words.json` 生成词框（pdfplumber 字符坐标 → Node `Intl.Segmenter` 分词 → 词典感知合并；`kind` 用 `moji` / `bunpo` / `dokkai` / `choukai`，`exam` 用 `jlpt-n1…n5`）；`npm run make:jlpt-sample` 可生成一套自制 N3 迷你样卷。
    - **安装版（Tauri，Windows 安装包）**：不用再改 `public/`——在「真题训练」页点「**导入本地试卷**」，选试卷 JSON / 原卷 PDF（PDF 旁要有同名 `.json` 与 `.words.json`），文件会复制到应用数据目录的 `papers/` 资料库里（设置页「数据」里能看到路径）；内置试卷只读，导入的试卷可单独「移除」。内置的 `public/papers` 仍照常使用。**资料库目录可自选**（设置 → 数据 → 「本地资料库」：选择文件夹 / 恢复默认 / 打开目录，切换时旧目录文件自动复制过去）；也可以把 JSON / PDF **直接拖到窗口**导入。安装版还支持单实例与窗口位置/大小记忆。
    - **Git 云备份（安装版）**：设置 → 数据 → 「Git 云备份」，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议再开「备份口令加密」）。有未同步改动时退出会弹窗（同步并退出 / 不保存退出 / 取消），并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖恢复（恢复前自动留底）。仓库结构是每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
+   - **自动更新（安装版）**：设置 → 关于 → 「检查更新」从 GitHub Releases 的 `latest.json` 检查并下载安装新版本。CI 侧：`TAURI_SIGNING_PRIVATE_KEY`（+ 可选 `_PASSWORD`）secret 配好后构建会多出 `.exe.sig` 与 `latest.json`；没配则自动跳过签名照常出安装包。详见 [`docs/自动更新与v0.3.3说明.md`](docs/自动更新与v0.3.3说明.md)。
 
 <details>
 <summary><b>常用本地开发与构建命令（点击展开）</b></summary>

@@ -16,6 +16,7 @@ import { IS_PREVIEW } from "@/lib/preview";
 import { IS_TAURI } from "@/lib/runtime";
 import { LocalLibrarySettings } from "@/components/LocalLibrarySettings";
 import { GitBackupSettings } from "@/components/GitBackupSettings";
+import { UpdaterCheck } from "@/components/UpdaterCheck";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
 import { claimGuestRecords, countUnclaimedGuestRecords, dismissGuestRecords, syncNow, syncState } from "@/lib/sync";
@@ -354,7 +355,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.3.2（单机版）</p>
+          <p>语之道 v0.3.3（单机版）</p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">
@@ -387,6 +388,7 @@ export function SettingsPage() {
           <p>日语例句为内置教学例句，AI 生成内容仅供参考。记忆算法使用 FSRS。</p>
           <p>标"示例"的试卷是按真题题型原创的模拟题，只用于演示功能。</p>
         </div>
+        <UpdaterCheck />
       </Group>
     </div>
   );

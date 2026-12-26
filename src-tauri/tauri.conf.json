@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "语之道",
   "mainBinaryName": "yuzhidao",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "identifier": "com.songerjia.cetpath",
   "build": {
     "frontendDist": "../dist",
@@ -30,7 +30,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis"],
+    "targets": [
+      "msi",
+      "nsis"
+    ],
     "publisher": "语之道",
     "shortDescription": "语之道：英语 · 日语本地学习工作台",
     "longDescription": "语之道（CETPath fork）是开源的本地多语言学习工作台：英语（四六级 / 考研 / 雅思）与日语（JLPT N5–N1）各自独立保存学习记录与词典，支持导入个人合法持有的本地 PDF 研习、AI 助教与语境记忆背词。",
@@ -53,6 +56,15 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEzRDVCMURCNjQxNDYxMTMKUldRVFlSUmsyN0hWbzRoQzJVTEoyTks2VFVtYUFOVkVyQjJXa0JmODZOeGRZZEdPZGVWTFI0clEK",
+      "endpoints": [
+        "https://github.com/SongerJia/CETPath-fork/releases/latest/download/latest.json"
+      ]
     }
   }
 }

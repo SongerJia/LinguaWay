@@ -1,7 +1,7 @@
 {
   "name": "yingyu-zhidao",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "scripts": {
     "dev": "python -I scripts/export_agent_prompts.py && vite",
@@ -36,13 +36,16 @@
     "fetch:word-audio": "python -I scripts/fetch_word_audio.py",
     "thumbs": "python -I scripts/make_thumbs.py",
     "audit:explain": "python -I scripts/explain_audit.py",
-    "build:ielts": "uv run --no-project python scripts/build_ielts.py"
+    "build:ielts": "uv run --no-project python scripts/build_ielts.py",
+    "import:jlpt": "python -I scripts/import_jlpt.py"
   },
   "dependencies": {
     "@fontsource/source-serif-4": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "clsx": "^2.1.1",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
