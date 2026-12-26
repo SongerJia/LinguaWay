@@ -124,7 +124,7 @@ const ROWS: { tag: string; title: string; desc: string; art: ReactNode }[] = [
   { tag: "卷面", title: "像在纸上一样写", desc: "笔、高亮、划线、便签、套索、橡皮，平板上手指滑动、笔写字。你写的笔记 Agent 也认得出来。", art: <InkArt /> },
   
   { tag: "外刊", title: "每天一篇新外刊", desc: "VOA 和英文维基百科每天更新，按四六级难度分好。点词查词、中英对照、选句子问 Agent，读完还能按真题题型出题。", art: <ArticleArt /> },
-  { tag: "同步", title: "电脑、平板、手机都一样", desc: "登录后生词、错题、做题记录、笔记和 Agent 档案自动同步。没网也能用，联网后自动补传。", art: <SyncArt /> },
+  { tag: "同步", title: "数据在自己手里", desc: "记住昵称即可分库保存，桌面版用 Git 仓库、移动端用本地文件夹同步生词、错题与学习记录；配对外置同步软件后就能跨设备使用。", art: <SyncArt /> },
 ];
 
 export function WelcomeSections() {
@@ -147,7 +147,7 @@ export function WelcomeSections() {
         <section className="text-center">
           <h2 className="font-serif text-[44px] font-bold sm:text-[64px]">今天就做一套。</h2>
           <button type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} className="mt-8 h-14 rounded-[10px] bg-[var(--ink)] px-10 text-[17px] font-semibold text-white transition-transform active:scale-[0.98]">
-            注册 / 登录
+            记住账号 / 开始
           </button>
         </section>
       </div>

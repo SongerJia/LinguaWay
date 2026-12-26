@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { LogoMark } from "@/components/Logo";
-import { signIn } from "@/lib/auth";
+import { signIn, knownAccounts } from "@/lib/auth";
 import { WelcomeSections } from "./WelcomeSections";
 import { cn } from "@/lib/utils";
 import { activeProfile } from "@/lib/lang";
@@ -75,21 +75,18 @@ function MockPaper({ small, ja }: { small?: boolean; ja?: boolean }) {
 
 export function WelcomePage() {
   const ja = activeProfile().code === "ja";
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [name, setName] = useState("");
-  const [pw, setPw] = useState("");
+  const saved = knownAccounts();
+  const [name, setName] = useState(saved[0]?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const reg = mode === "register";
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     try {
-      await signIn(name.trim(), pw, reg);
-      location.replace("/");
+      await signIn(name.trim());
     } catch (x) {
-      setErr(x instanceof Error ? x.message : "登录失败");
+      setErr(x instanceof Error ? x.message : "记住账号失败");
     } finally {
       setBusy(false);
     }
@@ -118,28 +115,35 @@ export function WelcomePage() {
           </span>
         </h1>
         <p className="mt-8 max-w-[30em] text-[17px] leading-[1.75] text-[var(--ink-700)]">
-          {ja ? "JLPT 真卷原样打开，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。" : "四六级、考研真卷原样打开，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。"}
+          {ja ? "导入自己的JLPT 练习材料，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。" : "导入自己的英语学习材料，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。"}
         </p>
 
         <div className="mt-12 max-w-[460px]">
-          <div className="flex gap-7 font-serif text-[22px] font-semibold">
-            {(["login", "register"] as const).map((m) => (
-              <button key={m} type="button" onClick={() => (setMode(m), setErr(null))} className={cn("pb-1 transition-colors", mode === m ? "border-b-2 border-[var(--ink)]" : "border-b-2 border-transparent text-[var(--ink-500)] hover:text-[var(--ink-700)]")}>
-                {m === "login" ? "登录" : "注册"}
-              </button>
-            ))}
-          </div>
-          <form onSubmit={submit} className="mt-6 space-y-3.5">
-            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" required placeholder={reg ? "用户名（2–20 个字）" : "用户名"} className={input} />
-            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={reg ? "new-password" : "current-password"} required minLength={6} placeholder={reg ? "密码（至少 6 位，别用其他网站的）" : "密码"} className={input} />
+          <h2 className="font-serif text-[22px] font-semibold">记住账号，开始学习</h2>
+          <p className="mt-2 text-[13.5px] leading-6 text-[var(--ink-500)]">
+            不用注册、不用密码。填一个昵称记住本机身份，不同昵称的学习数据互相隔离；换设备时在设置里用 Git 仓库或本地文件夹同步。
+          </p>
+          <form onSubmit={submit} className="mt-5 space-y-3.5">
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" required placeholder="昵称（例如自己的名字）" className={input} />
             {err && <p className="text-[13px] text-[#d0342c]">{err}</p>}
             <button type="submit" disabled={busy} className="h-[54px] w-full rounded-[10px] bg-[var(--ink)] text-[16px] font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-50">
-              {busy ? "请稍候…" : reg ? "注册，开始做题" : "登录"}
+              {busy ? "请稍候…" : "记住并开始"}
             </button>
           </form>
-          <p className="mt-3 text-[12.5px] text-[var(--ink-500)]">{reg ? "各账号数据独立隔离；登录后可在设置里选择是否合并本机访客记录。" : "登录后生词、错题、做题记录与笔记在各台设备间同步。"}</p>
+          {saved.length > 0 && (
+            <div className="mt-4">
+              <div className="text-[12.5px] text-[var(--ink-500)]">本机记住过的账号</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {saved.map((a) => (
+                  <button key={a.uid} type="button" onClick={() => void signIn(a.name)} className="pill">
+                    {a.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <Link to="/" replace onClick={guest} className="mt-8 inline-block text-[14px] font-medium underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--ink)]">
-            不登录，先用着 →
+            不记住账号，先用着 →
           </Link>
         </div>
 

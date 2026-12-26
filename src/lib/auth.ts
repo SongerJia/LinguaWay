@@ -1,64 +1,63 @@
+/*
+ * 本地账号身份（「记住账号」）：LinguaWay 把学习数据存在本机 IndexedDB，
+ * 跨设备同步走 Git 仓库（桌面）或本地文件夹（移动端），不需要服务器账号与密码。
+ *
+ * - 输入昵称 → 用昵称的 FNV-1a 稳定算出 uid（同一昵称在任意设备得到同一个 uid，
+ *   从而落到同一个分库 yingyu-zhidao:u<uid>，Git 恢复后数据自动对上）；
+ * - 身份只存在 localStorage 的 yz-active-account，切换/忘记账号时整页刷新切库；
+ * - 沿用 ActiveAccount 结构，老用户的本地分库与 yz-active-account 零迁移。
+ */
 import { useEffect, useState } from "react";
 import { ACTIVE_ACCOUNT, writeActiveAccount, type ActiveAccount } from "./account";
-import { startSync, stopSync } from "./sync";
 
-/* 账号：用户名 + 密码，登录状态在 HttpOnly Cookie 里；本地库按稳定 uid 分库隔离 */
+/* 账号：只记昵称，不连服务器；本地库按稳定 uid 分库隔离 */
 export type Me = ActiveAccount | null;
-let me: Me | undefined = ACTIVE_ACCOUNT ?? undefined;
-let meP: Promise<Me> | null = null;
+let me: Me = ACTIVE_ACCOUNT;
 const emit = () => dispatchEvent(new Event("yz-auth"));
 
+const KNOWN_KEY = "yz-known-accounts";
+
+/** 本机记住过的账号（昵称 → uid），切换账号时直接用 */
+export function knownAccounts(): ActiveAccount[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KNOWN_KEY) || "[]") as ActiveAccount[];
+    return Array.isArray(raw)
+      ? raw.filter((a) => a && typeof a.uid === "number" && a.uid > 0 && typeof a.name === "string" && a.name.trim())
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(acc: ActiveAccount) {
+  const list = knownAccounts().filter((a) => a.name !== acc.name);
+  list.unshift(acc);
+  try {
+    localStorage.setItem(KNOWN_KEY, JSON.stringify(list.slice(0, 12)));
+  } catch {
+    /* 忽略存储异常 */
+  }
+}
+
+/** 昵称 → 稳定正整数 uid（FNV-1a 32 位，取 31 位保证 > 0） */
+function uidOf(name: string): number {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(name)) {
+    h ^= b;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return (h & 0x7fffffff) || 1;
+}
+
+/** 本地身份无需请求服务器，直接返回当前记住的账号 */
 export function loadMe(): Promise<Me> {
-  if (!meP)
-    meP = fetch("/api/auth/me")
-      .then(async (r): Promise<{ status: number; user: ActiveAccount | null }> => {
-        if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
-          const d = (await r.json()) as { uid?: number; name?: string };
-          if (typeof d.uid === "number" && typeof d.name === "string" && d.name) {
-            return { status: r.status, user: { uid: d.uid, name: d.name } };
-          }
-        }
-        return { status: r.status, user: null };
-      })
-      .then(({ status, user }) => {
-        if (user) {
-          if (!ACTIVE_ACCOUNT || ACTIVE_ACCOUNT.uid !== user.uid) {
-            writeActiveAccount(user);
-            location.reload();
-            return user;
-          }
-          if (ACTIVE_ACCOUNT.name !== user.name) writeActiveAccount(user);
-          me = user;
-          void startSync(user);
-          emit();
-          return user;
-        }
-        // 明确未登录（401）：若当前页面仍挂在某个旧账号库上，切回访客库并刷新
-        if (status === 401 && ACTIVE_ACCOUNT) {
-          stopSync();
-          writeActiveAccount(null);
-          location.reload();
-          return null;
-        }
-        me = null;
-        emit();
-        return null;
-      })
-      .catch(() => {
-        // 断网查不到：如果本地已有登录身份，保留离线使用该账号库；联网后再重查
-        meP = null;
-        if (ACTIVE_ACCOUNT) {
-          me = ACTIVE_ACCOUNT;
-          emit();
-          return ACTIVE_ACCOUNT;
-        }
-        return null;
-      });
-  return meP;
+  me = ACTIVE_ACCOUNT;
+  emit();
+  return Promise.resolve(me);
 }
 
 export function useMe(): Me | undefined {
-  const [v, setV] = useState<Me | undefined>(me);
+  const [v, setV] = useState<Me>(me);
   useEffect(() => {
     const on = () => setV(me);
     addEventListener("yz-auth", on);
@@ -68,32 +67,22 @@ export function useMe(): Me | undefined {
   return v;
 }
 
-export async function signIn(name: string, password: string, register: boolean): Promise<ActiveAccount> {
-  const r = await fetch(`/api/auth/${register ? "register" : "login"}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, password }),
-  });
-  const x = (await r.json().catch(() => ({ error: "服务器没响应" }))) as { uid?: number; name?: string; error?: string };
-  if (!r.ok || typeof x.uid !== "number" || !x.name) throw new Error(x.error || "登录失败");
-  const acc: ActiveAccount = { uid: x.uid, name: x.name };
+/** 记住一个账号（无需密码）：已有同名账号复用它的 uid，否则按昵称稳定生成 */
+export async function signIn(name: string): Promise<ActiveAccount> {
+  const clean = name.trim().slice(0, 40);
+  if (clean.length < 1) throw new Error("请输入要记住的昵称");
+  const known = knownAccounts().find((a) => a.name === clean);
+  const acc: ActiveAccount = known ?? { uid: uidOf(clean), name: clean };
   writeActiveAccount(acc);
+  remember(acc);
   me = acc;
-  meP = Promise.resolve(acc);
+  location.replace("/"); // 整页刷新，切到这个账号的本地库
   return acc;
 }
 
-export async function signOut() {
-  stopSync();
-  const r = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-  if (!r?.ok) throw new Error("退出失败，检查一下网络再试");
+/** 忘记当前账号（只清身份，不删本机学习数据；想再回来输入同一个昵称即可） */
+export async function signOut(): Promise<void> {
   writeActiveAccount(null);
   me = null;
-  meP = Promise.resolve(null);
   location.replace("/welcome");
 }
-
-addEventListener("online", () => {
-  meP = null;
-  void loadMe();
-});

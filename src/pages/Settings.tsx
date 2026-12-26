@@ -20,7 +20,7 @@ import { FolderSyncSettings } from "@/components/FolderSyncSettings";
 import { UpdaterCheck } from "@/components/UpdaterCheck";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
-import { claimGuestRecords, countUnclaimedGuestRecords, dismissGuestRecords, syncNow, syncState } from "@/lib/sync";
+import { claimGuestRecords, countUnclaimedGuestRecords, dismissGuestRecords } from "@/lib/sync";
 import { Button, Card, PageHeader, Segmented, Switch } from "@/components/ui";
 
 function Row({ title, desc, children }: { title: string; desc?: ReactNode; children: ReactNode }) {
@@ -49,27 +49,20 @@ function Group({ title, id, children }: { title: string; id?: string; children: 
 
 function Account() {
   const me = useMe();
-  const [st, setSt] = useState(syncState());
   const [guestCount, setGuestCount] = useState(0);
   const [claiming, setClaiming] = useState(false);
-  useEffect(() => {
-    const on = () => setSt(syncState());
-    addEventListener("yz-sync", on);
-    return () => removeEventListener("yz-sync", on);
-  }, []);
   useEffect(() => {
     if (me) void countUnclaimedGuestRecords().then(setGuestCount);
     else setGuestCount(0);
   }, [me]);
-  const label = st.status === "syncing" ? "正在同步…" : st.status === "error" ? `同步出错：${st.error}` : st.at ? `已同步 · ${new Date(st.at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}` : "等待同步";
   return (
     <Group title="账号">
       {me ? (
         <>
-          <Row title={me.name} desc={`${label}。每个账号使用独立的本地数据库，生词、错题、做题记录、笔记与学习档案在登录同一账号的设备间同步`}>
+          <Row title={me.name} desc="本地记住的账号：每个昵称使用独立的本机数据库，生词、错题、笔记与学习档案互不干扰。跨设备同步请在下方「Git 云备份」或「本地文件夹同步」里配置，不需要登录服务器">
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => void syncNow()} loading={st.status === "syncing"}>立即同步</Button>
-              <Button size="sm" onClick={() => signOut().catch((e: Error) => alert(e.message))}>退出登录</Button>
+              <Link to="/welcome" className="inline-flex h-8 items-center rounded-[10px] bg-[var(--blue)] px-3 text-[13px] font-medium text-white">切换账号</Link>
+              <Button size="sm" onClick={() => { if (confirm(`忘记账号「${me.name}」？本机学习数据不会删除，输入同一昵称即可再回来。`)) void signOut(); }}>忘记账号</Button>
             </div>
           </Row>
           {guestCount > 0 && (
@@ -106,8 +99,8 @@ function Account() {
           )}
         </>
       ) : (
-        <Row title="没有登录" desc="当前使用本机访客数据库。登录后各账号独立隔离并在多设备间同步">
-          <Link to="/welcome" className="inline-flex h-8 items-center rounded-[10px] bg-[var(--blue)] px-3 text-[13px] font-medium text-white">登录 / 注册</Link>
+        <Row title="没有记住账号" desc="当前使用本机访客数据库。记住一个昵称即可为不同使用者/目标建立独立数据，跨设备同步在下方配置">
+          <Link to="/welcome" className="inline-flex h-8 items-center rounded-[10px] bg-[var(--blue)] px-3 text-[13px] font-medium text-white">记住账号</Link>
         </Row>
       )}
     </Group>
@@ -324,7 +317,7 @@ export function SettingsPage() {
         <GitBackupSettings />
         <FolderSyncSettings />
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
-          学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
+          学习数据默认保存在当前设备的本机库中；桌面版可在下方配置「Git 云备份」推到自己的私有仓库，移动端配置「本地文件夹同步」配合外置 Git 软件使用。换设备或清理数据前，建议先导出备份。
         </div>
         <Row title="导出备份" desc={langProfile.hasSpeaking ? "生词本、背词进度、做题记录、精听/口语进度与设置" : "生词本、背词进度、做题记录与设置"}>
           <Button onClick={doExport}>

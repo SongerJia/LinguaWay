@@ -227,7 +227,7 @@ Tauri 2 壳 (src-tauri/)
 ├── 桌面插件                 single-instance / window-state / dialog / updater / process
 └── 已手机端降级            移动端不编译桌面插件，仅保留 std::fs 文件夹同步
 
-可选服务端 (仅自建 AI 接口代理与多端个人数据同步需要)
+可选服务端 (仅自建 AI 接口代理 / 管理后台需要；账号与数据同步不依赖服务器)
 ├── Nginx                  静态托管与 /api/ 反向代理
 └── server/agent_server.py 零第三方依赖 Python 标准库服务，对接任意 OpenAI 兼容模型并自带 /admin 后台
 ```
@@ -303,14 +303,16 @@ npx tauri android build --apk --debug --target aarch64   # 构建调试 APK
 
 发版步骤：改 `package.json` 与 `src-tauri/tauri.conf.json` 的 `version`（保持一致）→ 提交 → 打附注 tag → `git push origin <tag>`，等 Actions 跑完即可。各流水线所需 secrets 详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
 
-### 部署自用 AI 代理与云同步后端（可选）
+### 部署自用 AI 代理后端（可选）
 
 ```bash
 python3 server/agent_server.py set-password   # 首次运行：设置 /admin 管理后台密码
 python3 server/agent_server.py serve          # 启动轻量后端（默认监听 127.0.0.1:8787）
 ```
 
-通过 Nginx 将 `/api/agent/`、`/api/auth/`、`/api/sync/`、`/api/admin/` 与 `/admin` 反向代理至 `127.0.0.1:8787`（参考 [`deploy/nginx.conf`](deploy/nginx.conf) 与 [`deploy/yingyu-agent.service`](deploy/yingyu-agent.service)），访问 `/admin` 配置任意 OpenAI 兼容接口（DeepSeek、Gemini、OpenAI、Qwen 等）即可。
+通过 Nginx 将 `/api/agent/`、`/api/admin/` 与 `/admin` 反向代理至 `127.0.0.1:8787`（参考 [`deploy/nginx.conf`](deploy/nginx.conf) 与 [`deploy/yingyu-agent.service`](deploy/yingyu-agent.service)），访问 `/admin` 配置任意 OpenAI 兼容接口（DeepSeek、Gemini、OpenAI、Qwen 等）即可。
+
+> 账号与学习数据**不保存在服务器**：首次打开填一个昵称「记住账号」即可，同一昵称在任意设备得到同一个本地分库；跨设备同步走桌面 Git 云备份或本地文件夹同步。
 
 > [!WARNING]
 > 公网部署个人实例时请务必在 `/admin` 中启用**设备激活码**或在网关层配置访问控制，并且**切勿在公开实例上托管或公开传播任何受版权保护的第三方试题、题库或音频资料**。
@@ -362,7 +364,8 @@ docs/           架构设计记录、数据格式与独立成库/同步/发版�
 所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机 IndexedDB 中，可在「设置 → 数据」一键导出/导入完整备份文件。
 - **桌面安装版**：可用「Git 云备份」（退出提醒 + 每 10 分钟自动同步，有改动才推）或「本地文件夹同步」；
 - **Android / 平板**：用「本地文件夹同步」把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合手机上的外部 Git 同步软件实现多端同步；
-- 若连接了自建后端服务，登录个人账号也可在多台设备间同步记录。
+- 记住账号：首次打开填一个昵称即可建立独立本地分库，不注册、不设密码、不连服务器；
+- 若只部署了 AI 代理服务，仅在「设置 → Agent 模型」配置接口时使用，不保存任何学习账号数据。
 </details>
 
 <details>

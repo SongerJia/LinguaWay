@@ -69,7 +69,7 @@ if (typeof window !== "undefined" && "caches" in window) {
 if (IS_PREVIEW) installPreview();
 else installOwnModel(); // 正式版：学习者在设置里填了自己的模型，选它时浏览器直接调
 if (IS_TAURI) installLocalPapers(); // 安装版：/papers/... 内置拿不到时回落读用户本地资料库
-void loadMe(); // 从哪个页面打开都先查登录、开始同步
+void loadMe(); // 读取本机记住的账号身份（不连服务器）
 
 const router = createBrowserRouter([
   { path: "/welcome", ...page(() => import("./pages/Welcome").then((m) => m.WelcomePage)) },

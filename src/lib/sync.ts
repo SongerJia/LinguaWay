@@ -2,12 +2,11 @@ import type { Transaction } from "dexie";
 import { ACTIVE_ACCOUNT, ACCOUNT_SCOPE, scopedKey, type ActiveAccount } from "./account";
 import { db, openGuestDb } from "./db";
 import { getActiveLang } from "./lang";
+import { IS_TAURI } from "./runtime";
 
 /*
- * 跨设备同步：登录后，本账号独立 Dexie 库里改过的行记进本账号作用域的"待上传"，定时和服务器交换（POST /api/sync）。
- * 不同账号拥有各自独立的 IndexedDB 与同步队列，切换账号不会互相污染。
- * 多语言：日语模式下 wire 表名加 "ja:" 前缀（如 ja:vocab），和英语数据存在同一个 rows 表里互不干扰；
- * 本机待上传队列、同步序号、kv 快照都按 ACCOUNT_SCOPE 隔离（ACCOUNT_SCOPE 已含语言前缀）。
+ * 旧版服务器云同步（POST /api/sync）：LinguaWay 已改为本地「记住账号」+ Git 仓库 / 本地文件夹同步，
+ * 不再连接自建服务器；这里保留仅供老访客记录合并等本地逻辑复用，网络同步一律不启动。
  */
 export const SYNC_TABLES = [
   "vocab",
@@ -193,7 +192,7 @@ function schedule(ms: number) {
 }
 
 export async function syncNow() {
-  if (!enabled || running || !ACTIVE_ACCOUNT) return;
+  if (IS_TAURI || !enabled || running || !ACTIVE_ACCOUNT) return;
   running = true;
   const ctrl = new AbortController();
   inFlight = ctrl;
@@ -264,8 +263,9 @@ export async function syncNow() {
 let pollTimer = 0;
 
 /** 登录后启动当前账号独立库的云端同步 */
-export async function startSync(acc: ActiveAccount) {
-  if (!ACTIVE_ACCOUNT || ACTIVE_ACCOUNT.uid !== acc.uid) return;
+export async function startSync(_acc: ActiveAccount) {
+  // 已改为 Git / 本地文件夹同步，不再启动服务器同步
+  if (IS_TAURI) return;
   hook();
   enabled = true;
   void syncNow();
