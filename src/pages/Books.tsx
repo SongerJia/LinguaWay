@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { DownloadSimple, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
+import { invalidateBookCache } from "@/lib/dict";
+import { deleteCustomBook, invalidateCustomEntries, parseBookText, readCustomBook, writeCustomBook } from "@/lib/customBooks";
+import { downloadText } from "@/lib/utils";
+import { CustomBookEditor } from "@/components/CustomBookEditor";
+import { getActiveLang } from "@/lib/lang";
+import { IS_TAURI } from "@/lib/runtime";
 import { CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass } from "@phosphor-icons/react";
 import { db } from "@/lib/db";
 import { focusBand, freqBands, State } from "@/lib/learning";
@@ -94,6 +101,39 @@ export function BooksPage() {
   const learnedWords = useCachedLiveQuery("learned-words", () => db.cards.where("state").notEqual(State.New).primaryKeys());
   const learned = useMemo(() => new Set(learnedWords ?? []), [learnedWords]);
   const [bookSets, setBookSets] = useState<Record<string, Set<string>>>({});
+  const [editingBook, setEditingBook] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importBook = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    const msgs: string[] = [];
+    for (const f of files) {
+      try {
+        const book = parseBookText(await f.text(), f.name, lang);
+        await writeCustomBook(book);
+        msgs.push(`已导入「${book.name}」（${book.entries.length} 条）`);
+      } catch (err) {
+        msgs.push(`「${f.name}」导入失败：${(err as Error).message}`);
+      }
+    }
+    invalidateCustomEntries();
+    invalidateBookCache();
+    loadBookMeta().then(setBooks, () => setBooks([]));
+    setImportMsg(msgs.join("；"));
+  };
+  const removeBook = async (id: string, name: string) => {
+    if (!confirm(`删除自定义词书「${name}」？不会动生词本与学习记录。`)) return;
+    await deleteCustomBook(id);
+    invalidateBookCache();
+    loadBookMeta().then(setBooks, () => setBooks([]));
+  };
+  const exportBook = async (id: string) => {
+    const book = await readCustomBook(id);
+    downloadText(JSON.stringify(book, null, 2), `LinguaWay-词书-${id}.json`, "application/json");
+  };
+  const lang = getActiveLang();
   const vocabCount = useCachedLiveQuery("vocab-count", () => db.vocab.count());
   const vocabLearned = useCachedLiveQuery("vocab-learned", async () => (await db.cards.bulkGet(await db.vocab.toCollection().primaryKeys())).filter((c) => c && c.state !== State.New).length);
 
@@ -155,12 +195,18 @@ export function BooksPage() {
           </div>
         </div>
         <h3 className="mt-3 text-[18px] leading-6 font-semibold">{b.name}</h3>
-        <p className="mt-1 flex-1 text-[13px] text-[var(--ink-500)]">{BOOK_DESC[b.id] ?? ""}</p>
+        <p className="mt-1 flex-1 text-[13px] text-[var(--ink-500)]">{b.custom ? "自定义词书 · 同名词条优先于内置词典" : BOOK_DESC[b.id] ?? ""}</p>
         <div className="mt-4 text-[13px] text-[var(--ink-500)]">
           已学 <span className="num text-[22px] text-[var(--ink)]">{done}</span> <span className="num">/ {b.count}</span>
         </div>
         {done > 0 && done < b.count && <Bubbles total={b.count} done={done} max={20} className="mt-2" />}
-        {active ? (
+        {b.custom ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" onClick={() => setEditingBook(b.id)}><PencilSimple className="size-4" /> 编辑词条</Button>
+            <Button size="sm" onClick={() => void exportBook(b.id)}><DownloadSimple className="size-4" /> 导出</Button>
+            <Button size="sm" variant="danger" onClick={() => void removeBook(b.id, b.name)}><Trash className="size-4" /></Button>
+          </div>
+        ) : active ? (
           <div className="mt-4 flex h-10 items-center justify-center gap-1.5 rounded-[9px] bg-[var(--blue-tint)]/75 text-[13.5px] font-semibold text-[var(--blue)]">
             <Check className="size-4" weight="bold" /> 当前正在学习
           </div>
@@ -179,7 +225,16 @@ export function BooksPage() {
       <PageHeader
         title="词书"
         desc={`当前目标：${targetMeta.name} · 生词本里的词总是先背；生词背完了就从匹配词书里补新词，按遗忘曲线自动复习。`}
+        actions={
+          IS_TAURI ? (
+            <>
+              <input ref={fileRef} type="file" multiple accept=".json,.csv" className="hidden" onChange={(e) => void importBook(e)} />
+              <Button variant="primary" onClick={() => fileRef.current?.click()}><Plus className="size-[18px]" /> 导入词书</Button>
+            </>
+          ) : undefined
+        }
       />
+      {importMsg && <div className="mb-4 text-[13px] text-[var(--ink-700)]">{importMsg}</div>}
       <DictMissingNote className="mb-4" />
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -295,6 +350,7 @@ export function BooksPage() {
           </div>
         </>
       )}
+      {editingBook && <CustomBookEditor id={editingBook} onClose={() => { setEditingBook(null); loadBookMeta().then(setBooks, () => setBooks([])); }} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { sourceHref } from "@/lib/articles";
 import { Link, useSearchParams } from "react-router";
-import { BookBookmark, Brain, CaretDown, DownloadSimple, MagnifyingGlass, Plus, Printer, SpeakerHigh, Trash } from "@phosphor-icons/react";
+import { BookBookmark, Brain, CaretDown, DownloadSimple, MagnifyingGlass, Plus, Printer, SpeakerHigh, Trash, UploadSimple } from "@phosphor-icons/react";
 import { db, type CardRow, type VocabItem } from "@/lib/db";
 import { coreLines, lookup, phonetic, shortTranslation, translationLines } from "@/lib/dict";
 import { addToVocab, isMastered, LEVELS, memoryLevel, removeFromVocab, setVocabMeaning, State, STATE_LABELS } from "@/lib/learning";
@@ -53,12 +53,34 @@ function csvCell(s: string) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+/** 解析 CSV 一行（支持引号包裹与双引号转义） */
+function csvRow(line: string): string[] {
+  const out: string[] = [];
+  let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quoted) {
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cur += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { out.push(cur.trim()); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
 export function VocabPage() {
   const [params, setParams] = useSearchParams();
   const items = useCachedLiveQuery("vocab-items", () => db.vocab.orderBy("addedAt").reverse().toArray());
   const cards = useCachedLiveQuery("vocab-cards", () => db.cards.where("origin").equals("vocab").toArray());
   const cardMap = useMemo(() => new Map((cards ?? []).map((c) => [c.word, c])), [cards]);
   const [query, setQuery] = useState("");
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [batchMeaning, setBatchMeaning] = useState<string | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState<Sort>("recent");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState("");
@@ -128,6 +150,56 @@ export function VocabPage() {
     downloadText(`LinguaWay-生词本-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
   };
 
+  const exportSelected = () => {
+    const rows = [["单词", "音标", "核心释义", "完整释义", "出处及本句考义", "加入时间", "状态"]];
+    for (const it of list.filter((x) => selected.has(x.word))) {
+      const e = entries.get(it.word);
+      const c = cardMap.get(it.word);
+      rows.push([it.word, e?.p ?? "", e?.k ?? (e ? shortTranslation(e) : ""), e ? translationLines(e).join("；") : "", it.sources.map((s) => `${s.paperTitle}${s.sense ? `（本句：${s.sense}）` : ""}：${s.sentence}`).join(" | "), new Date(it.addedAt).toLocaleString("zh-CN"), c ? (isMastered(c) ? "已掌握" : STATE_LABELS[c.state]) : ""]);
+    }
+    downloadText(`LinguaWay-生词本选中-${new Date().toISOString().slice(0, 10)}.csv`, "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+  };
+
+  const importCsv = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const lines = (await f.text()).replace(/^\ufeff/, "").split(/\r?\n/).filter((l) => l.trim());
+    if (!lines.length) return;
+    const head = csvRow(lines[0]).map((h) => h.toLowerCase());
+    const iw = head.findIndex((h) => ["单词", "word", "w", "词形"].includes(h));
+    const ik = head.findIndex((h) => ["核心释义", "k"].includes(h));
+    const it = head.findIndex((h) => ["完整释义", "释义", "meaning", "t"].includes(h));
+    const ip = head.findIndex((h) => ["音标", "读音", "p"].includes(h));
+    if (iw < 0) { setAddMsg("CSV 找不到「单词」列（表头需含 单词 或 word）"); return; }
+    let n = 0;
+    for (const line of lines.slice(1)) {
+      const c = csvRow(line);
+      const w = (c[iw] ?? "").trim();
+      if (!w) continue;
+      const t = (it >= 0 ? c[it] : "") || (ik >= 0 ? c[ik] : "");
+      const gloss = t || (ip >= 0 && c[ip]) ? { w, t, ...(ip >= 0 && c[ip] ? { p: c[ip] } : {}), ...(ik >= 0 && c[ik] ? { k: c[ik] } : {}) } : undefined;
+      await addToVocab(w, undefined, gloss);
+      if (ik >= 0 && c[ik]) await setVocabMeaning(w, c[ik]);
+      n++;
+    }
+    setAddMsg(`已从 CSV 导入 ${n} 个词`);
+  };
+
+  const toggle = (w: string) => setSelected((s) => { const n = new Set(s); n.has(w) ? n.delete(w) : n.add(w); return n; });
+  const batchDelete = async () => {
+    if (!selected.size || !confirm(`把选中的 ${selected.size} 个词移出生词本？此操作不可撤销。`)) return;
+    for (const w of selected) await removeFromVocab(w);
+    setSelected(new Set());
+    setSelectMode(false);
+  };
+  const batchSaveMeaning = async () => {
+    for (const w of selected) await setVocabMeaning(w, batchMeaning ?? "");
+    setBatchMeaning(null);
+    setSelected(new Set());
+    setSelectMode(false);
+  };
+
   if (!items) return <LoadingBlock />;
 
   return (
@@ -146,12 +218,43 @@ export function VocabPage() {
             <Button onClick={exportCsv} disabled={!list.length}>
               <DownloadSimple className="size-[18px]" /> 导出 CSV
             </Button>
+            <Button onClick={() => importRef.current?.click()}>
+              <UploadSimple className="size-[18px]" /> 导入 CSV
+            </Button>
+            <input ref={importRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void importCsv(e)} />
+            <Button onClick={() => { setSelectMode((v) => !v); setSelected(new Set()); }} disabled={!list.length}>
+              {selectMode ? "退出批量" : "批量管理"}
+            </Button>
             <Button onClick={() => print()} disabled={!list.length} className="hidden sm:inline-flex">
               <Printer className="size-[18px]" /> 打印
             </Button>
           </>
         }
       />
+
+      {selectMode && (
+        <div className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--blue-tint)] px-4 py-2.5 text-[13px]">
+          <span className="font-medium">已选 {selected.size} / {list.length}</span>
+          <button type="button" className="text-[var(--blue)] hover:underline" onClick={() => setSelected(new Set(list.map((x) => x.word)))}>全选当前筛选</button>
+          <button type="button" className="text-[var(--blue)] hover:underline" onClick={() => setSelected(new Set())}>清空</button>
+          <Button size="sm" disabled={!selected.size} onClick={() => setBatchMeaning("")}>批量改释义</Button>
+          <Button size="sm" disabled={!selected.size} onClick={exportSelected}>导出选中</Button>
+          <Button size="sm" variant="danger" disabled={!selected.size} onClick={() => void batchDelete()}>批量移出</Button>
+        </div>
+      )}
+      {batchMeaning !== null && (
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="card w-full max-w-md p-5">
+            <h2 className="text-[16px] font-semibold">批量修改 {selected.size} 个词的常用释义</h2>
+            <p className="mt-1 text-[12.5px] text-[var(--ink-500)]">留空则清除自定释义，回退到核心释义。</p>
+            <textarea value={batchMeaning} onChange={(e) => setBatchMeaning(e.target.value)} rows={3} placeholder="例如：v. 订购；定制" className="mt-3 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-[14px]" />
+            <div className="mt-3 flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setBatchMeaning(null)}>取消</Button>
+              <Button size="sm" variant="primary" onClick={() => void batchSaveMeaning()}>保存</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 概况：总数、本周新增、掌握情况、出处最多的试卷 */}
       {items.length > 0 && (
@@ -244,6 +347,9 @@ export function VocabPage() {
                 {/* 今天刚加的：左边一道荧光黄 */}
                 {fresh && <span className="absolute inset-y-0 left-0 w-[3px] bg-[var(--mark)]" aria-label="今天加入" />}
                 <div className="flex min-h-[64px] items-center gap-3 px-4 py-2.5">
+                  {selectMode && (
+                    <input type="checkbox" checked={selected.has(it.word)} onChange={() => toggle(it.word)} aria-label={`选择 ${it.word}`} className="size-4 accent-[var(--blue)]" />
+                  )}
                   <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setOpen(expanded ? null : it.word)}>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

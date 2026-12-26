@@ -1,0 +1,33 @@
+{
+  "id": "my-vocab-extra",
+  "name": "我的自定义补充词书",
+  "language": "en",
+  "entries": [
+    {
+      "w": "resilience",
+      "p": "/rɪˈzɪliəns/",
+      "k": "n. 韧性；恢复力",
+      "t": "n. 韧性；恢复力；弹力\n（可多行写义项）",
+      "gram": "不可数名词，常与 of / in 搭配：resilience in the face of adversity",
+      "syn": ["fortitude", "toughness"],
+      "ant": ["fragility"],
+      "ex": [
+        { "s": "Her resilience helped the team recover quickly.", "zh": "她的韧性帮助团队迅速恢复。" }
+      ],
+      "note": "写作高频词，可替换 strength"
+    },
+    {
+      "w": "adapt",
+      "p": "/əˈdæpt/",
+      "k": "v. 适应；改编",
+      "t": "v. 适应；改编，改写",
+      "gram": "及物/不及物；adapt to 适应，adapt ... for 为…改编",
+      "syn": ["adjust", "acclimatize"],
+      "ant": ["maladjust"],
+      "ex": [
+        { "s": "It takes time to adapt to a new environment.", "zh": "适应新环境需要时间。" }
+      ],
+      "note": "阅读高频词，注意与 adopt（采纳）区分"
+    }
+  ]
+}

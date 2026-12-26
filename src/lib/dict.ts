@@ -1,5 +1,6 @@
 import { glossCached } from "./contextSense";
 import { jaDeinflect } from "./jaInflect";
+import { loadCustomEntries, listCustomBooks, readCustomBook } from "./customBooks";
 import { activeProfile } from "./lang";
 import { db } from "./db";
 import { pickSense } from "./senseMatch";
@@ -22,6 +23,16 @@ export interface DictEntry {
   o?: 1; // 牛津核心词
   f?: number; // 词频排名
   x?: string; // 词形变化，如 p:went/d:gone/i:going/3:goes
+  /** 自定义词书扩展：例句（含原文与中文） */
+  ex?: { s: string; zh?: string }[];
+  /** 自定义词书扩展：语法 / 用法说明 */
+  gram?: string;
+  /** 自定义词书扩展：近义词 */
+  syn?: string[];
+  /** 自定义词书扩展：反义词 */
+  ant?: string[];
+  /** 自定义词书扩展：个人备注 */
+  note?: string;
 }
 
 export interface CoreMeaningItem {
@@ -165,10 +176,18 @@ function conciseDictFallback(t: string, maxLines = 2): string[] {
 
 export async function getEntry(word: string): Promise<DictEntry | undefined> {
   const key = word.toLowerCase();
+  // 自定义词书里的同名词条优先：用来补全内置词典缺失/不完整的释义或附加例句、语法、近义词
+  const custom = (await loadCustomEntries()).get(key);
   const [shard, coreMap, v] = await Promise.all([loadShard(shardOf(key)), loadCore(), db.vocab.get(key)]);
-  // 离线词典里没有的短语、在线查到的词：加入生词本时存了释义（生词本、复习、考场的生词面板都走这里）
   const rawBase = shard[key] ?? v?.gloss;
   const core = coreMap[key];
+  if (custom) {
+    const baseLines = translationLines({ w: custom.w, t: custom.t }).map((l) => l.trim());
+    const extra = rawBase ? translationLines(rawBase).map((l) => l.trim()).filter((l) => !baseLines.includes(l)) : [];
+    const merged: DictEntry = { ...custom, t: [...baseLines, ...extra].join("\n") };
+    if (merged.k || merged.n || merged.ctx) return merged;
+    return { ...merged, ...(core?.m ? { k: core.m, n: core.n } : {}) };
+  }
   const savedSenses: string[] = [];
   if (v?.sources.length) {
     for (const s of v.sources) {
@@ -424,6 +443,8 @@ export interface BookInfo {
   id: string;
   name: string;
   count: number;
+  /** 用户自定义词书（存在资料库 books/ 下，不进学习数据快照） */
+  custom?: boolean;
 }
 
 let bookMetaCache: Promise<BookInfo[]> | null = null;
@@ -453,23 +474,44 @@ export function loadBookMeta(): Promise<BookInfo[]> {
       return [] as BookInfo[];
     });
   }
-  return bookMetaCache;
+  // 自定义词书可随时增删改，轻量地每次合并最新列表
+  return bookMetaCache.then(async (builtin) => {
+    const lang = activeProfile().code;
+    const customs: BookInfo[] = (await listCustomBooks())
+      .filter((b) => !b.language || b.language === lang)
+      .map((b) => ({ id: b.id, name: b.name, count: b.count, custom: true }));
+    const byId = new Map<string, BookInfo>();
+    for (const b of [...builtin, ...customs]) byId.set(b.id, b);
+    return [...byId.values()];
+  });
 }
 
 const bookCache = new Map<string, Promise<DictEntry[]>>();
 export function loadBook(id: string): Promise<DictEntry[]> {
   let p = bookCache.get(id);
   if (!p) {
-    p = Promise.all([getJson<DictEntry[]>(`${activeProfile().dictBase}/books/${id}.json`), loadCore()]).then(([list, coreMap]) =>
-      list.map((e) => {
+    p = (async () => {
+      const customs = await listCustomBooks();
+      if (customs.some((c) => c.id === id)) {
+        const b = await readCustomBook(id);
+        return b.entries;
+      }
+      const [list, coreMap] = await Promise.all([getJson<DictEntry[]>(`${activeProfile().dictBase}/books/${id}.json`), loadCore()]);
+      return list.map((e) => {
         const c = coreMap[e.w.toLowerCase()];
         return c ? { ...e, k: c.m, n: c.n } : e;
-      }),
-    );
+      });
+    })();
     p.catch(() => bookCache.delete(id));
     bookCache.set(id, p);
   }
   return p;
+}
+
+/** 自定义词书变动后清掉相关缓存 */
+export function invalidateBookCache(): void {
+  bookMetaCache = null;
+  bookCache.clear();
 }
 
 /**

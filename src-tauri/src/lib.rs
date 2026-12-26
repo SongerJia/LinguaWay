@@ -1,3 +1,4 @@
+mod custom_books;
 mod folder_sync;
 #[cfg(desktop)]
 mod git_backup;
@@ -10,12 +11,12 @@ use tauri::{AppHandle, Manager};
 /// 用户资料库默认目录（appDataDir/papers）：安装版里用户自己导入的试卷放这里，
 /// 和安装包里内置的 public/papers 分开存放；内置目录只读，卸载/升级不碰这里。
 /// 用户可以在设置里换目录（记在 appDataDir/papers-config.json 的 dir 字段）。
-const PAPERS_SUBDIR: &str = "papers";
-const PAPERS_CFG: &str = "papers-config.json";
+pub(crate) const PAPERS_SUBDIR: &str = "papers";
+pub(crate) const PAPERS_CFG: &str = "papers-config.json";
 /// 单个资源文件上限（误选超大文件时直接拒绝）
 const MAX_ASSET_BYTES: u64 = 200 * 1024 * 1024;
 
-fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map_err(|e| format!("拿不到应用数据目录：{e}"))
 }
 
@@ -641,6 +642,10 @@ pub fn run() {
             remove_user_paper,
             user_papers_report,
             cleanup_user_papers,
+            custom_books::custom_books_list,
+            custom_books::custom_books_read,
+            custom_books::custom_books_write,
+            custom_books::custom_books_delete,
             #[cfg(desktop)]
             git_backup::git_backup_config,
             #[cfg(desktop)]

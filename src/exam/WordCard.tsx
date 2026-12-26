@@ -542,7 +542,9 @@ export function WordCard({
   }, []);
 
   const tags = result && !parts ? (result.entry.tags ?? []).map((t) => TAG_LABELS[t] ?? t) : [];
-  const hasMore = lines.length > 2 || Boolean(result && !parts && result.entry.k) || tags.length > 0;
+  const custom = result && !parts ? result.entry : undefined;
+  const hasCustomExtras = !!(custom?.ex?.length || custom?.gram || custom?.syn?.length || custom?.ant?.length || custom?.note);
+  const hasMore = lines.length > 2 || Boolean(result && !parts && result.entry.k) || tags.length > 0 || hasCustomExtras;
   const title = result && !parts ? result.entry.w : onlineMain ? online!.entry.w : (result?.query ?? word);
   const phone = result && !parts ? phonetic(result.entry) : onlineMain ? online!.entry.p : undefined;
   // 日语词典 p 是假名读音：含汉字的词条用 <ruby> 给整词注音（没有逐字对齐数据时整词注音比塞在旁边更易读）
@@ -694,6 +696,25 @@ export function WordCard({
               ) : more ? (
                 <div className="space-y-3 pt-1">
                   <DefinitionLines lines={lines} />
+                  {hasCustomExtras && (
+                    <div className="space-y-2 rounded-[10px] bg-[var(--paper-50)] p-3 text-[13px] leading-5 shadow-[inset_0_0_0_1px_var(--line-soft)]">
+                      <div className="text-[11.5px] font-semibold text-[var(--blue)]">自定义词书补充</div>
+                      {custom?.gram && <div><span className="text-[var(--ink-500)]">语法 · </span>{custom.gram}</div>}
+                      {custom?.syn?.length ? <div><span className="text-[var(--ink-500)]">近义 · </span>{custom.syn.join("、")}</div> : null}
+                      {custom?.ant?.length ? <div><span className="text-[var(--ink-500)]">反义 · </span>{custom.ant.join("、")}</div> : null}
+                      {custom?.ex?.length ? (
+                        <ul className="space-y-1.5">
+                          {custom.ex.map((x, i) => (
+                            <li key={i} className="serif">
+                              <div>{x.s}</div>
+                              {x.zh && <div className="text-[12px] text-[var(--ink-500)]">{x.zh}</div>}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {custom?.note && <div className="text-[var(--ink-500)]">{custom.note}</div>}
+                    </div>
+                  )}
                   {tags.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5">
                       {tags.map((t) => (
