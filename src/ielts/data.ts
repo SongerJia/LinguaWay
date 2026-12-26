@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { parseJsonText } from "../lib/paperIndexParse";
 import type {
   IeltsExplain,
   IeltsIndex,
@@ -30,7 +31,8 @@ async function fetchJson<T>(url: string, optionalFallback?: T): Promise<T> {
       }
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
       if (isHtml) throw new Error(`${url}: HTTP 404`);
-      const d = (await r.json()) as T;
+      const d = parseJsonText<T>(await r.text());
+      if (d === null) throw new Error(`${url}: 不是有效的 JSON`);
       resolved.set(url, d);
       return d;
     });

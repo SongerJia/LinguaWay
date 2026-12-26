@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { FileText } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
-import { EXAMS, isIeltsExam, KIND_NAMES, type PaperIndexItem } from "@/lib/papers";
+import { EXAMS, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { pct, useAttemptItems, usePaperIndex } from "@/lib/insights";
@@ -31,7 +31,7 @@ function PaperCard({ paper, attempt }: { paper: PaperIndexItem; attempt?: Attemp
   // "2024年12月四级真题(第1套)" 拆成场次一行、"四级真题(第1套)"一行：平板两列时卡片文字区很窄，一行放不下
   const split = paper.title.match(/^(\d{4}年\d{1,2}月)(.+)$/);
   return (
-    <Link to={paperPath(paper.id)} className="card card-press flex items-center gap-3 p-3.5" title={paper.sections.map((s) => `${KIND_NAMES[s.kind]} ${s.questionCount}`).join(" · ")}>
+    <Link to={paperPath(paper.id)} className="card card-press flex items-center gap-3 p-3.5" title={paper.sections.map((s) => `${kindLabel(s.kind, paper.exam)} ${s.questionCount}`).join(" · ")}>
       <PaperThumb id={paper.id} width={76} frame />
       <div className="min-w-0 flex-1">
         {split ? (

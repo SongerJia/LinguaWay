@@ -5,7 +5,7 @@ import { db, type DayRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
 import { pendingCounts } from "@/lib/learning";
 import { useMistakes } from "@/lib/mistakes";
-import { isIeltsExam, KIND_NAMES } from "@/lib/papers";
+import { isIeltsExam, kindLabel } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { currentStreak } from "@/lib/stats";
@@ -87,7 +87,7 @@ function TodayCard({ todos, className }: { todos: Todo[]; className?: string }) 
 }
 
 /** 接着做题：最近一个没交卷的整套或专项；没有就推荐下一套没做过的真题。左边三页错开的原卷，一行总进度泡，一行最弱题型提示 */
-function ContinueCard({ item, next, weakest, className }: { item?: AttemptItem; next?: { id: string; title: string; meta: string }; weakest?: KindStat; className?: string }) {
+function ContinueCard({ item, next, weakest, exam, noPaper, className }: { item?: AttemptItem; next?: { id: string; title: string; meta: string }; weakest?: KindStat; exam?: string; noPaper?: string; className?: string }) {
   const id = item?.paper.id ?? next?.id;
   const done = item ? answeredCount(item.attempt) : 0;
   const total = item ? itemTotal(item) : 0;
@@ -95,8 +95,8 @@ function ContinueCard({ item, next, weakest, className }: { item?: AttemptItem; 
     <div className={cn("card flex gap-6 p-6", className)}>
       {id && <PaperThumb id={id} width={88} fan className="mt-1 max-[380px]:hidden" />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="t-label">{item ? (item.section ? "继续专项训练" : "继续真题训练") : "推荐下一套"}</div>
-        <h2 className="mt-1 text-[20px] leading-7 font-semibold">{(item ? itemTitle(item) : next?.title) ?? "所有真题都做过了"}</h2>
+        <div className="t-label">{item ? (item.section ? "继续专项训练" : "继续真题训练") : noPaper ? "真题训练" : "推荐下一套"}</div>
+        <h2 className="mt-1 text-[20px] leading-7 font-semibold">{(item ? itemTitle(item) : next?.title) ?? noPaper ?? "所有真题都做过了"}</h2>
         <p className="mt-1 text-[14px] text-[var(--ink-500)]">
           {item ? (
             <>
@@ -109,7 +109,7 @@ function ContinueCard({ item, next, weakest, className }: { item?: AttemptItem; 
         {item && <Bubbles total={total} done={done} max={20} className="mt-3" />}
         {weakest && (
           <p className="mt-3 text-[14px] text-[var(--ink-700)]">
-            最弱：{KIND_NAMES[weakest.kind]} <span className="num">{pct(weakest.correct, weakest.total)}%</span>
+            最弱：{kindLabel(weakest.kind, exam)} <span className="num">{pct(weakest.correct, weakest.total)}%</span>
             <Link to={`/practice?kind=${weakest.kind}`} className="ml-2 text-[var(--blue)] hover:underline">
               去专项练
             </Link>
@@ -385,6 +385,10 @@ export function HomePage() {
     );
   }, [examPapers, examItems]);
 
+  // 当前考种一套真题都没收录（日语能力考默认不内置试卷，需要自行导入）：不推荐"下一套"，也不催"本周两套整卷"
+  const noPaper = !!index && examPapers.length === 0;
+  const noPaperText = noPaper ? `还没有收录${targetMeta.name}真题` : undefined;
+
   const firstDay = days?.length ? new Date(`${[...days].sort((a, b) => a.day.localeCompare(b.day))[0].day}T00:00:00`).getTime() : undefined;
   const weakest = (kinds ?? [])
     .filter((k) => k.answered >= MIN_ANSWERS)
@@ -419,16 +423,18 @@ export function HomePage() {
         },
     ieltsMode
       ? { text: "练一篇雅思单项或口语话题", done: suggestDone, to: `/practice` }
-      : { text: suggest ? `练一篇${KIND_NAMES[suggest.kind]}` : "练一篇专项", done: suggestDone, to: suggest ? `/practice?kind=${suggest.kind}` : "/practice" },
+      : { text: suggest ? `练一篇${kindLabel(suggest.kind, effectiveExam)}` : "练一篇专项", done: suggestDone, to: suggest ? `/practice?kind=${suggest.kind}` : "/practice" },
     {
-      text: papersLeft ? (
+      text: noPaper ? (
+        noPaperText
+      ) : papersLeft ? (
         <>
           本周还差 <span className="num">{papersLeft}</span> 套整卷
         </>
       ) : (
         "本周两套整卷做完了"
       ),
-      done: papersLeft === 0,
+      done: noPaper ? false : papersLeft === 0,
       to: ieltsMode
         ? activeIelts
           ? `/ielts/exam/${activeIelts.id}`
@@ -467,7 +473,7 @@ export function HomePage() {
       </div>
       <ExamCountdown
         startedAt={firstDay}
-        weak={weakest ? KIND_NAMES[weakest.kind] : undefined}
+        weak={weakest ? kindLabel(weakest.kind, effectiveExam) : undefined}
         targetExam={effectiveExam}
         onEditTarget={() => setTargetModalOpen(true)}
         className="mb-5"
@@ -478,7 +484,7 @@ export function HomePage() {
           {ieltsMode ? (
             <IeltsContinueCard active={activeIelts} next={nextIelts} exam={effectiveExam} className="@min-[720px]:col-span-2" />
           ) : (
-            <ContinueCard item={current} next={next} weakest={weakest} className="@min-[720px]:col-span-2" />
+            <ContinueCard item={current} next={next} weakest={weakest} exam={effectiveExam} noPaper={noPaperText} className="@min-[720px]:col-span-2" />
           )}
           <TodayCard todos={todos} />
           <WeekCard days={days ?? []} />

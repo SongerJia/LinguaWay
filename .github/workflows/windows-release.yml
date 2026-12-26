@@ -1,7 +1,7 @@
 name: Windows Release
 
 # 触发方式：
-#   1) Actions 页面手动 Run workflow（默认上传到 cetpath-v0.2.0）
+#   1) Actions 页面手动 Run workflow（默认上传到 cetpath-v0.2.1）
 #   2) 推 cetpath-v* 标签
 #
 # 流水线自己下载开源词典原料并构建（ECDICT + Tomoshi），再 tauri build，
@@ -12,7 +12,7 @@ on:
       tag:
         description: "要上传到的 Release tag"
         required: true
-        default: "cetpath-v0.2.0"
+        default: "cetpath-v0.2.1"
   push:
     tags:
       - "cetpath-v*"

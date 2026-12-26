@@ -19,7 +19,8 @@ import { getProfile, saveProfile } from "./profile";
 import { touchMemory } from "./agent";
 import { lookupOnline } from "./youdao";
 import { SYNTAX_KIND, addMethod } from "./methods";
-import { KIND_NAMES, type Paper, type PdfWordsPage } from "./papers";
+import { kindLabel, type Paper, type PdfWordsPage } from "./papers";
+import { activeProfile } from "./lang";
 import { newMark, wordRange } from "./marks";
 import { locate, looksLikeEnglishSentence, type SyntaxPiece } from "./syntax";
 import { sentenceKey } from "./trans";
@@ -294,8 +295,8 @@ export async function runTool(
         const by = new Map<string, number>();
         for (const r of open)
           by.set(
-            KIND_NAMES[r.kind] ?? r.kind,
-            (by.get(KIND_NAMES[r.kind] ?? r.kind) ?? 0) + 1,
+            kindLabel(r.kind, activeProfile().code === "ja" ? "jlpt" : undefined) ?? r.kind,
+            (by.get(kindLabel(r.kind, activeProfile().code === "ja" ? "jlpt" : undefined) ?? r.kind) ?? 0) + 1,
           );
         const kinds = [...by]
           .sort((x, y) => y[1] - x[1])

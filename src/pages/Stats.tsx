@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import * as G from "@/grasso";
 import { db, dayKey } from "@/lib/db";
 import { isMastered, State } from "@/lib/learning";
-import { isIeltsExam, KIND_NAMES } from "@/lib/papers";
+import { isIeltsExam, kindLabel } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { currentStreak, isActive, longestStreak } from "@/lib/stats";
@@ -272,7 +272,7 @@ export function StatsPage() {
                   return (
                     <div key={k.kind} className="grid h-11 grid-cols-[22px_5em_minmax(0,1fr)_3.5em_3.5em] items-center gap-3" title={`答对 ${k.correct} / ${k.total} 题`}>
                       <PixelIcon name={KIND_PIXELS[k.kind]} size={20} />
-                      <span className="text-[14px]">{KIND_NAMES[k.kind]}</span>
+                      <span className="text-[14px]">{kindLabel(k.kind, targetExam)}</span>
                       <div className="relative h-2.5 rounded-full bg-[var(--paper-200)]">
                         <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: k === weakest && kindRows.length > 1 ? "var(--red)" : "var(--ink)" }} />
                         <span className="absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-[var(--blue)]" style={{ left: `calc(${avg}% - 1px)` }} aria-hidden />

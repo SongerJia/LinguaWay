@@ -3,6 +3,7 @@ import { activeProfile } from "./lang";
 import { db } from "./db";
 import { pickSense } from "./senseMatch";
 import { findGloss, findTrans, loadGloss, loadTrans } from "./trans";
+import { parseJsonText } from "./paperIndexParse";
 
 /** 词典条目，字段名和 scripts/build-dict.mjs 输出的一致 */
 export interface DictEntry {
@@ -51,7 +52,9 @@ export async function fetchDict(url: string, init?: RequestInit) {
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetchDict(url);
   if (!res.ok) throw new Error(`加载 ${url} 失败：${res.status}`);
-  return res.json() as Promise<T>;
+  const data = parseJsonText<T>(await res.text());
+  if (data === null) throw new Error(`加载 ${url} 失败：不是有效的 JSON`);
+  return data;
 }
 
 function shardOf(word: string) {

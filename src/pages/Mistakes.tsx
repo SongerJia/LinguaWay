@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ArrowCounterClockwise, CaretDown } from "@phosphor-icons/react";
 import type { MasteryRow } from "@/lib/db";
 import { paperPath, retryPath } from "@/lib/attempts";
-import { kindName, KIND_NAMES, isIeltsExam, loadPaper, peekPaper, type Paper, type Question, type SectionKind } from "@/lib/papers";
+import { kindLabel, kindName, isIeltsExam, loadPaper, peekPaper, type Paper, type Question, type SectionKind } from "@/lib/papers";
 import { backfillMastery, restoreMistake, retireMistake, useMistakes } from "@/lib/mistakes";
 import { KINDS, usePaperIndex } from "@/lib/insights";
 import { useSettings } from "@/lib/settings";
@@ -218,7 +218,7 @@ export function MistakesPage() {
               <ul className="ml-auto w-full max-w-[360px] min-w-[220px] space-y-1.5">
                 {byKind.map(({ k, n }) => (
                   <li key={k} className="grid grid-cols-[5.5em_minmax(0,1fr)_2em] items-center gap-3 text-[13px]">
-                    <span className="text-[var(--ink-700)]">{KIND_NAMES[k]}</span>
+                    <span className="text-[var(--ink-700)]">{kindLabel(k, targetExam)}</span>
                     <span className="meter" aria-hidden>
                       <span style={{ width: `${(n / maxKind) * 100}%` }} />
                     </span>
@@ -234,7 +234,7 @@ export function MistakesPage() {
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="按题型筛选">
               {(["all", ...kindsPresent] as const).map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("pill", kind === k && "pill-on")}>
-                  {k === "all" ? "全部题型" : KIND_NAMES[k]}
+                  {k === "all" ? "全部题型" : kindLabel(k, targetExam)}
                 </button>
               ))}
             </div>

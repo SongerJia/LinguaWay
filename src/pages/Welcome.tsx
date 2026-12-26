@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/Logo";
 import { signIn } from "@/lib/auth";
 import { WelcomeSections } from "./WelcomeSections";
 import { cn } from "@/lib/utils";
+import { activeProfile } from "@/lib/lang";
 
 
 /** 示意卷面：自己写的例句，不用任何真题内容 */
@@ -16,7 +17,7 @@ function Sheet({ className, style, children }: { className?: string; style?: Rea
 }
 const bar = (w: string, key?: number) => <span key={key} className="block h-[7px] rounded-full bg-[#e6e2d8]" style={{ width: w }} />;
 
-function MockPaper({ small }: { small?: boolean }) {
+function MockPaper({ small, ja }: { small?: boolean; ja?: boolean }) {
   return (
     <div className={cn("[perspective:1600px]", small ? "h-[330px] w-[290px]" : "h-[560px] w-[470px]")}>
       <div className="welcome-float relative size-full [transform-style:preserve-3d] [transform:rotateX(16deg)_rotateY(-22deg)_rotateZ(4deg)]">
@@ -24,21 +25,35 @@ function MockPaper({ small }: { small?: boolean }) {
         <Sheet className="[transform:translateZ(-30px)_translate(17px,13px)]" />
         <Sheet className={cn("overflow-hidden", small ? "p-5" : "p-9")}>
           <div className="flex items-baseline justify-between font-serif">
-            <span className={cn("font-bold", small ? "text-[13px]" : "text-[18px]")}>Section C · Reading</span>
-            <span className="text-[11px] text-[var(--ink-500)]">25 min</span>
+            <span className={cn("font-bold", small ? "text-[13px]" : "text-[18px]")}>{ja ? "問題 4 · 読解" : "Section C · Reading"}</span>
+            <span className="text-[11px] text-[var(--ink-500)]">{ja ? "25 分" : "25 min"}</span>
           </div>
           <div className="mt-4 space-y-2.5">{["94%", "100%", "88%", "97%"].map(bar)}</div>
-          <p className={cn("relative mt-5 font-serif leading-[1.7]", small ? "text-[13px]" : "text-[19px]")}>
-            <span className="bg-[#ffe27a]/80 box-decoration-clone px-0.5">Small habits, repeated daily,</span>{" "}
-            <span className="relative">
-              quietly shape
-              <svg viewBox="0 0 120 40" preserveAspectRatio="none" className="absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+12px)] w-[calc(100%+16px)] overflow-visible">
-                <path d="M70 4 C 30 0, 2 8, 4 22 C 6 36, 90 40, 114 24 C 126 14, 110 2, 80 5" fill="none" stroke="#d0342c" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              </svg>
-            </span>{" "}
-            who we become.
-          </p>
-          <span className={cn("block rotate-[-3deg] text-right font-['Kaiti_SC','STKaiti','KaiTi',serif] text-[#d0342c]", small ? "text-[17px]" : "text-[26px]")}>悄悄塑造 ↑</span>
+          {ja ? (
+            <p className={cn("relative mt-5 font-serif leading-[1.7]", small ? "text-[13px]" : "text-[19px]")}>
+              <span className="bg-[#ffe27a]/80 box-decoration-clone px-0.5">小さな習慣は、</span>{" "}
+              毎日繰り返すうちに、{" "}
+              <span className="relative">
+                静かに形づくる
+                <svg viewBox="0 0 120 40" preserveAspectRatio="none" className="absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+12px)] w-[calc(100%+16px)] overflow-visible">
+                  <path d="M70 4 C 30 0, 2 8, 4 22 C 6 36, 90 40, 114 24 C 126 14, 110 2, 80 5" fill="none" stroke="#d0342c" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </span>{" "}
+              私たちがどう生きるかを。
+            </p>
+          ) : (
+            <p className={cn("relative mt-5 font-serif leading-[1.7]", small ? "text-[13px]" : "text-[19px]")}>
+              <span className="bg-[#ffe27a]/80 box-decoration-clone px-0.5">Small habits, repeated daily,</span>{" "}
+              <span className="relative">
+                quietly shape
+                <svg viewBox="0 0 120 40" preserveAspectRatio="none" className="absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+12px)] w-[calc(100%+16px)] overflow-visible">
+                  <path d="M70 4 C 30 0, 2 8, 4 22 C 6 36, 90 40, 114 24 C 126 14, 110 2, 80 5" fill="none" stroke="#d0342c" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </span>{" "}
+              who we become.
+            </p>
+          )}
+          <span className={cn("block rotate-[-3deg] text-right font-['Kaiti_SC','STKaiti','KaiTi',serif] text-[#d0342c]", small ? "text-[17px]" : "text-[26px]")}>{ja ? "静かに形づくる ↑" : "悄悄塑造 ↑"}</span>
           <div className="mt-3 space-y-2.5">{["100%", "91%", "96%", "62%"].map(bar)}</div>
           <div className={cn("mt-6 space-y-2", small && "hidden")}>
             {["A", "B", "C", "D"].map((l, i) => (
@@ -51,7 +66,7 @@ function MockPaper({ small }: { small?: boolean }) {
         </Sheet>
         <div className={cn("absolute rounded-[12px] bg-white/95 shadow-[0_24px_50px_-18px_rgba(15,31,56,0.45),0_0_0_1px_rgba(15,31,56,0.06)] backdrop-blur [transform:translateZ(80px)]", small ? "-bottom-6 -left-4 w-[200px] p-3 text-[12px]" : "-bottom-10 -left-24 w-[270px] p-4 text-[14px]")}>
           <span className="inline-block rounded bg-[var(--blue)] px-1.5 text-[11px] font-semibold text-white">Agent</span>
-          <p className="mt-1.5 leading-[1.6]">主干是 habits shape who we become，repeated daily 是插进来的修饰。</p>
+          <p className="mt-1.5 leading-[1.6]">{ja ? "主干是「小さな習慣は…形づくる」，「毎日繰り返すうちに」是插进来的修饰。" : "主干是 habits shape who we become，repeated daily 是插进来的修饰。"}</p>
         </div>
       </div>
     </div>
@@ -59,6 +74,7 @@ function MockPaper({ small }: { small?: boolean }) {
 }
 
 export function WelcomePage() {
+  const ja = activeProfile().code === "ja";
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
@@ -84,7 +100,7 @@ export function WelcomePage() {
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--paper,#f6f4ee)] text-[var(--ink)]">
       <div aria-hidden className="pointer-events-none absolute top-28 right-[max(24px,calc(50%-560px))] hidden lg:block">
-        <MockPaper />
+        <MockPaper ja={ja} />
       </div>
 
       <div className="relative mx-auto max-w-[1180px] px-6 pt-8 pb-16 sm:px-10">
@@ -102,7 +118,7 @@ export function WelcomePage() {
           </span>
         </h1>
         <p className="mt-8 max-w-[30em] text-[17px] leading-[1.75] text-[var(--ink-700)]">
-          四六级、考研真卷原样打开，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。
+          {ja ? "JLPT 真卷原样打开，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。" : "四六级、考研真卷原样打开，在卷子上写写画画；做完和 Agent 复盘，它看得到你错在哪、每题用了多久。"}
         </p>
 
         <div className="mt-12 max-w-[460px]">
@@ -128,7 +144,7 @@ export function WelcomePage() {
         </div>
 
         <div aria-hidden className="relative mt-16 flex justify-center pb-10 lg:hidden">
-          <MockPaper small />
+          <MockPaper small ja={ja} />
         </div>
       </div>
       <WelcomeSections />

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { db, dayKey, type AttemptRow, type DayRow } from "./db";
 import { answeredCount, parseAttemptKey } from "./attempts";
 import { primeLiveQuery, useCachedLiveQuery } from "./live";
-import { KIND_NAMES, loadPaper, loadPaperIndex, peekPaper, peekPaperIndex, type Paper, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "./papers";
+import { KIND_NAMES, kindLabel, loadPaper, loadPaperIndex, peekPaper, peekPaperIndex, type Paper, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "./papers";
 import { settingsRows } from "./settings";
 import { primeMistakes } from "./mistakes";
 
@@ -28,7 +28,7 @@ export const MIN_ANSWERS = 5;
 
 export const KINDS = Object.keys(KIND_NAMES) as SectionKind[];
 
-export const itemTitle = (it: { paper: PaperIndexItem; section?: SectionIndexItem }) => (it.section ? `${KIND_NAMES[it.section.kind]} · ${it.paper.title}` : it.paper.title);
+export const itemTitle = (it: { paper: PaperIndexItem; section?: SectionIndexItem }) => (it.section ? `${kindLabel(it.section.kind, it.paper.exam)} · ${it.paper.title}` : it.paper.title);
 export const itemTotal = (it: { paper: PaperIndexItem; section?: SectionIndexItem }) => it.section?.questionCount ?? it.paper.questionCount;
 export const itemProgress = (it: AttemptItem) => answeredCount(it.attempt) / Math.max(1, itemTotal(it));
 

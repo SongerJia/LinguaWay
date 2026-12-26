@@ -38,7 +38,7 @@ import { Sparkle,
 import * as G from "@/grasso";
 import { db, memoryDb, type AttemptMode, type AttemptRow } from "@/lib/db";
 import { retryPath, updateAttempt } from "@/lib/attempts";
-import { allQuestions, findAudioLine, kindName, KIND_NAMES, SQUISH_FIXED_PDFS, type ExplainFields, type Group, type Paper, type PdfWordsPage, type Question, type Section, type SectionKind, type SectionRange } from "@/lib/papers";
+import { allQuestions, findAudioLine, kindLabel, kindName, SQUISH_FIXED_PDFS, type ExplainFields, type Group, type Paper, type PdfWordsPage, type Question, type Section, type SectionKind, type SectionRange } from "@/lib/papers";
 import { suggestMap } from "@/lib/report";
 import { colorValue, COLORS, colorTool, markBounds, nibOpacity, PEN_NIBS, PEN_SIZES, type PenNib, useMarkHistory, wordAt, type ColorTool, type MarkRow, type Tool } from "@/lib/marks";
 import { setSetting, useSettings, type PenPreset } from "@/lib/settings";
@@ -2310,7 +2310,7 @@ export function ExamRoom({
     </>
   );
   // 并成一行时卷名只留一行小字
-  const shortName = retry ? `重做错题 · 第 ${retryRound ?? 1} 次` : scope ? `${practice ? "练习" : "专项"} · ${KIND_NAMES[scope.section.kind]}` : shortTitle(paper);
+  const shortName = retry ? `重做错题 · 第 ${retryRound ?? 1} 次` : scope ? `${practice ? "练习" : "专项"} · ${kindLabel(scope.section.kind, paper.exam)}` : shortTitle(paper);
 
   // 底部条：卷面那一栏下面一条；竖屏底部抽屉开着时放进抽屉，当一个临时标签
   const sentKey = sent ? sentenceKey(sent.sentence) : null;
@@ -2755,7 +2755,7 @@ export function ExamRoom({
           ) : scope ? (
             <div className="min-w-0">
               <h1 className="truncate text-[13px] leading-4 font-semibold">
-                {practice ? "练习模式" : "专项训练"} · {KIND_NAMES[scope.section.kind]}
+                {practice ? "练习模式" : "专项训练"} · {kindLabel(scope.section.kind, paper.exam)}
               </h1>
               <p className="truncate text-[11px] leading-4 text-subtle">
                 {paper.title} · {[scope.section.part, scope.section.subtitle].filter(Boolean).join(" ")}

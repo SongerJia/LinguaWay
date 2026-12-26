@@ -8,6 +8,7 @@
  * 本文件只依赖 lang.ts，Node 能直接跑它的单测（src/lib/trans.test.mjs）。
  */
 
+import { parseJsonText } from "./paperIndexParse.ts";
 import { activeProfile } from "./lang.ts";
 
 /** 卷面 JSON / 词框 / 译文 / 解析统一数据版本号：更新数据后递增即可同时穿透浏览器磁盘缓存与 SW 缓存 */
@@ -53,7 +54,7 @@ export function loadTrans(paperId: string): Promise<TransFile | null> {
     p = fetch(`/papers/trans/${encodeURIComponent(paperId)}.json?v=${PAPER_DATA_VER}`)
       .then(async (r) => {
         if (!r.ok || !/json/i.test(r.headers.get("content-type") ?? "")) return null;
-        const data = (await r.json()) as TransFile;
+        const data = parseJsonText<TransFile>(await r.text());
         return data && typeof data.sentences === "object" ? data : null;
       })
       .catch(() => {
@@ -81,7 +82,7 @@ export function loadGloss(paperId: string): Promise<GlossFile | null> {
     p = fetch(`/papers/gloss/${encodeURIComponent(paperId)}.json?v=${PAPER_DATA_VER}`)
       .then(async (r) => {
         if (!r.ok || !/json/i.test(r.headers.get("content-type") ?? "")) return null;
-        const data = (await r.json()) as GlossFile;
+        const data = parseJsonText<GlossFile>(await r.text());
         return data && typeof data.sentences === "object" ? data : null;
       })
       .catch(() => {

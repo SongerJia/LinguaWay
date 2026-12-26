@@ -1,4 +1,5 @@
 import { AuthGate } from "./AuthGate";
+import { activeProfile } from "@/lib/lang";
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigation } from "react-router";
 import { ArrowsLeftRight, GithubLogo, SidebarSimple } from "@phosphor-icons/react";
@@ -164,6 +165,7 @@ function NavProgress() {
 }
 
 export function Layout() {
+  const langProfile = activeProfile();
   const settings = useSettings();
   const targetExam = resolveTargetExam(settings);
   const targetMeta = getTargetMeta(targetExam);
@@ -201,7 +203,9 @@ export function Layout() {
         ...(targetMeta.hasListening
           ? [{ to: "/listening", label: "听力精练", short: "精听", icon: "headphones", match: ["/listening", "/studio"] } as NavItem]
           : []),
-        { to: "/speaking", label: "口语训练", short: "口语", icon: "mic", match: ["/speaking"] },
+        ...(langProfile.hasSpeaking
+          ? [{ to: "/speaking", label: "口语训练", short: "口语", icon: "mic", match: ["/speaking"] } as NavItem]
+          : []),
         ...(ARTICLES_ON ? [{ to: "/articles", label: "外刊阅读", short: "外刊", icon: "book" } as NavItem] : []),
       ],
     },
@@ -214,7 +218,7 @@ export function Layout() {
     },
     {
       title: "背词",
-      items: [{ to: "/review", label: "单词", short: "单词", icon: "bolt", badge: counts ? counts.dueReviews + counts.newLeft : 0, match: WORD_PAGES.map((p) => p.to) }],
+      items: [{ to: "/review", label: "单词", short: "单词", icon: "bolt", badge: counts ? counts.dueReviews + counts.newLeft : 0, match: WORD_PAGES.filter((p) => langProfile.hasRoots || p.to !== "/roots").map((p) => p.to) }],
     },
   ];
   const width = collapsed ? 72 : 200;
@@ -252,10 +256,10 @@ export function Layout() {
             <Quiet to="/stats" label="学习统计" icon="graph" collapsed={collapsed} />
             <Quiet to="/settings" label="设置" icon="ruler" collapsed={collapsed} />
             <a
-              href="https://github.com/luohui1/CETPath"
+              href="https://github.com/SongerJia/CETPath-fork"
               target="_blank"
               rel="noopener noreferrer"
-              title="GitHub 开源仓库 CETPath"
+              title="GitHub 开源仓库 语之道"
               className={cn("flex min-h-9 items-center rounded-[10px] text-[13px] text-[var(--ink-500)] transition-colors hover:bg-white/70 hover:text-[var(--ink)]", collapsed ? "flex-col justify-center gap-1 py-1.5" : "gap-3 px-3 py-1.5")}
             >
               <GithubLogo className="size-[18px]" weight="duotone" />

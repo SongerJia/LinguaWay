@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { MagnifyingGlass, Plus, SpeakerHigh } from "@phosphor-icons/react";
 import { WordsTabs } from "@/components/WordsTabs";
 import { Button, LoadingBlock, PageHeader, Segmented } from "@/components/ui";
@@ -10,6 +10,7 @@ import { LEVELS } from "@/lib/learning";
 import { Formula, LevelDot, MemoryTree, RootedWord } from "@/components/MemoryTree";
 import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
+import { activeProfile } from "@/lib/lang";
 
 type View = "universe" | "tree";
 const VIEWS: { value: View; label: string }[] = [
@@ -27,9 +28,12 @@ export function RootsPage() {
   const [q, setQ] = useState("");
   const [miss, setMiss] = useState("");
 
+  const hasRoots = activeProfile().hasRoots;
   useEffect(() => {
+    // 当前语言没有词根语料（日语能力考）：不显示空壳页面，直接回词书
+    if (!hasRoots) return;
     loadFamilies().then(setFamilies, () => setFamilies([]));
-  }, []);
+  }, [hasRoots]);
 
   const go = (next: { v?: View; r?: string; w?: string }) => {
     const p = new URLSearchParams(params);
@@ -53,6 +57,7 @@ export function RootsPage() {
     if (w) open(w);
   };
 
+  if (!hasRoots) return <Navigate to="/books" replace />;
   if (!families || !memo) return <LoadingBlock />;
   const fam = (key && families.find((f) => familyKey(f) === key)) || null;
 

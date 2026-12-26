@@ -57,3 +57,9 @@ test("日语音色：jp 口音只挑 ja-JP 语音，不拿英语语音读日语"
   assert.equal(chooseVoice([en, ja], null, "jp"), ja);
   assert.equal(chooseVoice([en], null, "jp"), undefined);
 });
+
+test("语言能力开关：日语没有词根/短语语料，也没有口语训练台", () => {
+  assert.equal(LANGS.en.hasSpeaking, true);
+  assert.equal(LANGS.ja.hasSpeaking, false);
+  assert.equal(LANGS.ja.hasRoots, false);
+});

@@ -29,6 +29,7 @@ import { useSettings } from "@/lib/settings";
 import { normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { sentenceKey } from "@/lib/trans";
 import { cn } from "@/lib/utils";
+import { activeProfile } from "@/lib/lang";
 import {
   AgentPanel,
   chatTitle,
@@ -43,30 +44,35 @@ const MODES: {
   id: WorkbenchMode;
   label: string;
   desc: string;
+  descJa: string;
   icon: typeof TreeStructure;
 }[] = [
   {
     id: "sentence",
     label: "长难句语法树",
     desc: "抽出「主语 → 谓语 → 宾语」极简脊柱，并将各级从句、分词与插入语按母词树状挂接展开",
+    descJa: "在日语长句里找出主干，再把修饰从句、接续与插入语按层级挂到被修饰的词上展开",
     icon: TreeStructure,
   },
   {
     id: "question",
     label: "难题推导导图",
     desc: "把阅读推理/态度/七选五/完形的破题思路画成流程图：审题锁眼 → 原文锚点 → 推导链 → 错项致命词划除",
+    descJa: "把读解题的破题思路画成流程图：审题锁眼 → 原文依据 → 推导链 → 干扰项划除",
     icon: GitBranch,
   },
   {
     id: "writing",
     label: "主观题红笔批改",
     desc: "针对真题作文与英汉互译逐句删改升格，对照题目要求检查漏译、逻辑与中式表达",
+    descJa: "针对日语作文与翻译逐句删改升格，对照题目要求检查漏译、语法与表达",
     icon: PenNib,
   },
   {
     id: "vocab",
     label: "熟词僻义·同义替换",
     desc: "拆解卷面熟词僻义、真题高频词伙与阅读选项同义改写链",
+    descJa: "拆解短文里的多义词、固定搭配与近义表达的替换关系",
     icon: BookBookmark,
   },
 ];
@@ -91,6 +97,10 @@ const SENTENCE_SAMPLES: Record<string, string[]> = {
   "ielts-gt": [
     "Should you wish to extend your tenancy beyond the initial twelve-month period, written notice must reach the property manager at least thirty days in advance.",
     "Employees who complete the safety workshop prior to Friday will be eligible for flexible shift scheduling next quarter.",
+  ],
+  ja: [
+    "研究チームが発表したデータによれば、若い世代の半数以上が週に一度も運動をしていないという。",
+    "先生に勧められて読んだその本は、私の考え方を大きく変えるものだった。",
   ],
 };
 
@@ -120,6 +130,11 @@ const QUESTION_SAMPLES: Record<string, string[]> = {
     "画出这篇实用长文的结构脉络导图",
     "雅思听力填空题遇到说话人中途自我纠正（sorry / actually）怎么抓真答案？",
   ],
+  ja: [
+    "第 3 题为什么选 A？帮我画出从题干定位到排除干扰项的推导图",
+    "画出这篇短文的行文脉络图（问题提起 → 例证 → 结论）",
+    "JLPT 読解里「筆者の考えに最も近いもの」这类题怎么定位作者观点？",
+  ],
 };
 
 const VOCAB_SAMPLES: Record<string, string[]> = {
@@ -147,6 +162,11 @@ const VOCAB_SAMPLES: Record<string, string[]> = {
     "辨析 eligible / entitled / qualified 在规章通知里的搭配",
     "辨析 reimburse / compensate / refund 的使用场景",
     "整理雅思书信正式与半正式高频功能表达",
+  ],
+  ja: [
+    "辨析 直す / 治す / 修す 的用法和搭配",
+    "辨析 見る / 診る / 看る 的区别",
+    "整理 JLPT N3 阅读常见的「～とは限らない / ～に違いない」句型",
   ],
 };
 
@@ -186,7 +206,7 @@ export function AskPage() {
   const settings = useSettings();
   const targetExam: ExamId = resolveTargetExam(settings);
   const examName =
-    EXAMS.find((e) => e.id === targetExam)?.name ?? "英语四六级·考研·雅思";
+    EXAMS.find((e) => e.id === targetExam)?.name ?? (activeProfile().code === "ja" ? "JLPT（日语能力考）" : "英语四六级·考研·雅思");
 
   const chats = useLiveQuery(
     () => db.chats.orderBy("updatedAt").reverse().toArray(),
@@ -491,16 +511,16 @@ export function AskPage() {
   const total = chats?.length ?? 0;
   const paper = thread?.ctx.paper ? byTitle.get(thread.ctx.paper) : undefined;
   const activeMeta = MODES.find((m) => m.id === mode) ?? MODES[0];
+  const isJa = activeProfile().code === "ja";
   const draftWords =
     mode === "writing" && draft.trim()
       ? draft.trim().split(/\s+/).filter(Boolean).length
       : 0;
 
-  const sentenceSamples =
-    SENTENCE_SAMPLES[targetExam] ?? SENTENCE_SAMPLES.cet6;
-  const questionSamples =
-    QUESTION_SAMPLES[targetExam] ?? QUESTION_SAMPLES.cet6;
-  const vocabSamples = VOCAB_SAMPLES[targetExam] ?? VOCAB_SAMPLES.cet6;
+  const fallbackSamples = activeProfile().code === "ja" ? "ja" : "cet6";
+  const sentenceSamples = SENTENCE_SAMPLES[targetExam] ?? SENTENCE_SAMPLES[fallbackSamples];
+  const questionSamples = QUESTION_SAMPLES[targetExam] ?? QUESTION_SAMPLES[fallbackSamples];
+  const vocabSamples = VOCAB_SAMPLES[targetExam] ?? VOCAB_SAMPLES[fallbackSamples];
 
   return (
     <div className="card relative flex h-[calc(100dvh-96px)] min-h-[420px] overflow-hidden">
@@ -633,7 +653,7 @@ export function AskPage() {
               </div>
 
               <p className="mt-3 text-[13px] text-[var(--ink-500)]">
-                {activeMeta.desc}
+                {isJa ? activeMeta.descJa : activeMeta.desc}
               </p>
 
               {/* 输入区 */}
@@ -699,14 +719,18 @@ export function AskPage() {
                   rows={mode === "writing" ? 5 : 3}
                   placeholder={
                     mode === "sentence"
-                      ? "粘贴真题阅读或翻译里看不懂的英文长难句…"
+                      ? isJa
+                        ? "粘贴真题阅读或翻译里看不懂的日语长难句…"
+                        : "粘贴真题阅读或翻译里看不懂的英文长难句…"
                       : mode === "question"
                         ? "粘贴做错的题干+选项+原文定位段，或直接问某道题的推理逻辑与篇章脉络…"
                         : mode === "writing"
                           ? writeKind === "translation"
                             ? "粘贴你的译文草稿…"
                             : "粘贴你的作文草稿（Ctrl/Cmd + Enter 提交红笔批改）…"
-                          : "输入真题里的生词、熟词僻义或易混搭配（如 contend / subscribe to）…"
+                          : isJa
+                            ? "输入真题里的生词、多义用法或易混搭配（如 直す / 治す）…"
+                            : "输入真题里的生词、熟词僻义或易混搭配（如 contend / subscribe to）…"
                   }
                   onKeyUp={(e) => {
                     if (

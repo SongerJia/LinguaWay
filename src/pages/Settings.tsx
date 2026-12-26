@@ -112,6 +112,7 @@ function Account() {
 export function SettingsPage() {
   const s = useSettings();
   const lang = normalizeLang(s.language);
+  const langProfile = profileOf(lang);
   const accent = normalizeAccent(s.accent, lang);
   const targetExam = resolveTargetExam(s);
   const isIelts = isIeltsExam(targetExam);
@@ -185,7 +186,7 @@ export function SettingsPage() {
       </Group>
 
       <Group title="备考目标" id="target">
-        <Row title="唯一备考目标" desc="切换后，全站真题、专项、听力精练、口语与统计均自动聚焦该考种，并匹配对应词书">
+        <Row title="唯一备考目标" desc={`切换后，全站真题、专项、听力精练、${langProfile.hasSpeaking ? "口语与" : ""}统计均自动聚焦该考种，并匹配对应词书`}>
           <div className="flex flex-wrap gap-1.5">
             {targetExamsFor(lang).map((t) => (
               <button
@@ -254,7 +255,7 @@ export function SettingsPage() {
               ]}
             />
           </Row>
-          <Row title="标出生词" desc="在四六级与考研原卷上标出生词本里的词">
+          <Row title="标出生词" desc={langProfile.code === "ja" ? "在日语能力考原卷上标出生词本里的词" : "在四六级与考研原卷上标出生词本里的词"}>
             <Switch label="标出生词" checked={s.showVocabMarks} onChange={(v) => setSetting("showVocabMarks", v)} />
           </Row>
         </Group>
@@ -304,9 +305,9 @@ export function SettingsPage() {
 
       <Group title="数据">
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
-          学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（精听与口语录音音频仅存本机）。换设备或清理浏览器缓存前，建议先导出备份。
+          学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
         </div>
-        <Row title="导出备份" desc="生词本、背词进度、做题记录、精听/口语进度与设置">
+        <Row title="导出备份" desc={langProfile.hasSpeaking ? "生词本、背词进度、做题记录、精听/口语进度与设置" : "生词本、背词进度、做题记录与设置"}>
           <Button onClick={doExport}>
             <DownloadSimple className="size-[18px]" /> 导出
           </Button>
@@ -337,7 +338,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.2.0（单机版）</p>
+          <p>语之道 v0.2.1（单机版）</p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">

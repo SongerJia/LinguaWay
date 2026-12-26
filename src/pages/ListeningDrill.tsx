@@ -442,7 +442,10 @@ export function ListeningDrillPage() {
             {catalogLoading && <LoadingBlock text={`正在准备${targetMeta.name}听力素材…`} />}
 
             {!catalogLoading && !catalogError && catalog.length === 0 && (
-              <EmptyState title="暂无可精练听力真题" desc="请先确认当前备考目标的数据包已完整加载。" />
+              <EmptyState
+                title={targetExam.startsWith("jlpt") ? "暂无可精练的日语听力真题" : "暂无可精练听力真题"}
+                desc={targetExam.startsWith("jlpt") ? "把 JLPT 聴解原声和文本按素材格式导入后，这里会出现可精练的篇章。" : "请先确认当前备考目标的数据包已完整加载。"}
+              />
             )}
 
             {!catalogLoading && catalog.length > 0 && (

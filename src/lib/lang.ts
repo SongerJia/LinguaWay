@@ -28,6 +28,8 @@ export interface LangProfile {
   /** 有没有词根词源 / 短语表这些小语料（日语暂时没有） */
   hasRoots: boolean;
   hasPhrases: boolean;
+  /** 有没有口语训练台（英语有 CET-SET/考研复试/雅思口语题库；日语能力考不设口语科目） */
+  hasSpeaking: boolean;
   /** 有没有考试例句语料（英语有；日语暂无） */
   hasExamples: boolean;
   /** 可选口音（settings.accent 的取值） */
@@ -80,6 +82,7 @@ export const LANGS: Record<LangCode, LangProfile> = {
     dictBase: "/dict",
     coreDictUrl: "/dict-core.json",
     hasRoots: true,
+    hasSpeaking: true,
     hasPhrases: true,
     hasExamples: true,
     accents: [
@@ -102,6 +105,7 @@ export const LANGS: Record<LangCode, LangProfile> = {
     dictBase: "/dict/ja",
     coreDictUrl: "/dict/ja/core.json",
     hasRoots: false,
+    hasSpeaking: false,
     hasPhrases: false,
     hasExamples: false,
     accents: [{ id: "jp", label: "日语", lang: "ja-JP" }],

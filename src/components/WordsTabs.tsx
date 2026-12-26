@@ -1,4 +1,5 @@
 import { NavLink } from "react-router";
+import { activeProfile } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 
 /** 单词：单词秘境（背单词）、词书、生词本几页共用的顶部切换（侧边栏只有一个"单词"入口） */
@@ -16,9 +17,12 @@ export const MISTAKE_PAGES = [
 ] as const;
 
 export function WordsTabs({ pages = WORD_PAGES, label = "单词" }: { pages?: readonly { to: string; label: string }[]; label?: string }) {
+  // 日语能力考没有词根语料：记忆树页不出现（直接访问 /roots 也会被引导回词书）
+  const hasRoots = activeProfile().hasRoots;
+  const visible = hasRoots ? pages : pages.filter((p) => p.to !== "/roots");
   return (
     <nav className="mb-5 inline-flex max-w-full overflow-x-auto rounded-[11px] bg-[var(--fill-quiet)] p-1" aria-label={label}>
-      {pages.map((p) => (
+      {visible.map((p) => (
         <NavLink
           key={p.to}
           to={p.to}

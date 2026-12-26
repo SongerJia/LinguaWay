@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { useLiveQuery } from "dexie-react-hooks";
 import { bumpDay, db, type AttemptMode } from "@/lib/db";
 import { attemptKey, attemptMode, emptyAttempt, retryKey, updateAttempt } from "@/lib/attempts";
-import { choiceQuestions, KIND_NAMES, loadPaper, sectionRange, type Paper, type Question } from "@/lib/papers";
+import { choiceQuestions, kindLabel, loadPaper, sectionRange, type Paper, type Question } from "@/lib/papers";
 import { recordMastery, retryRounds, scoredQuestions } from "@/lib/mistakes";
 import { useSettings } from "@/lib/settings";
 import { ExamRoom } from "@/exam/ExamRoom";
@@ -82,7 +82,7 @@ export function PaperReaderPage() {
         const s = sectionId ? p.sections.find((x) => x.id === sectionId) : undefined;
         if (sectionId && !s) return setError("这套卷子里没有这个部分");
         setPaper(p);
-        document.title = `${retry ? "重做错题 · " : s ? `${KIND_NAMES[s.kind]} · ` : ""}${p.title} - 语之道`;
+        document.title = `${retry ? "重做错题 · " : s ? `${kindLabel(s.kind, p.exam)} · ` : ""}${p.title} - 语之道`;
       },
       (e: Error) => setError(e.message),
     );

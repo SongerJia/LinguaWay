@@ -19,6 +19,7 @@ import { DefinitionLines } from "@/components/WordPopover";
 import { HighlightSentence } from "@/components/HighlightSentence";
 import { SourceZh } from "@/components/SourceZh";
 
+import { activeProfile } from "@/lib/lang";
 type Sort = "recent" | "alpha" | "due" | "seen";
 
 /** 记忆状态的小标签：纸底墨字；已掌握墨底白字，待复习荧光黄 */
@@ -351,10 +352,12 @@ export function VocabPage() {
                         </button>
                       </div>
                     )}
-                    <div className="no-print rounded-[12px] bg-white px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--line-soft)]">
-                      <div className="mb-2 text-[12px] font-medium text-[var(--ink-500)]">记忆树</div>
-                      <MemoryTree word={it.word} memory={memory} compact onWord={(w) => setQuery(w)} />
-                    </div>
+                    {activeProfile().hasRoots && (
+                      <div className="no-print rounded-[12px] bg-white px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--line-soft)]">
+                        <div className="mb-2 text-[12px] font-medium text-[var(--ink-500)]">记忆树</div>
+                        <MemoryTree word={it.word} memory={memory} compact onWord={(w) => setQuery(w)} />
+                      </div>
+                    )}
                     {it.sources.length > 0 && (
                       <div className="space-y-2">
                         <div className="tag-paper">真题出处</div>

@@ -28,6 +28,7 @@ import { WordContext } from "@/review/WordContext";
 import { ShutterSession } from "@/review/ShutterSession";
 import { fragileExtra, shutterQuota } from "@/review/shutter";
 import { MethodPicker, ShutterStart } from "@/review/ShutterStart";
+import { activeProfile } from "@/lib/lang";
 import { getExamExample, type ExamExample } from "@/lib/wordQuiz";
 
 const MODES: { value: ReviewMode; label: string }[] = [
@@ -106,9 +107,11 @@ function StartScreen({ onStart }: { onStart: (method: MemoryMethod) => void }) {
         title="单词秘境"
         actions={
           <>
-            <Link to="/roots">
-              <Button variant="ghost">记忆树</Button>
-            </Link>
+            {activeProfile().hasRoots && (
+              <Link to="/roots">
+                <Button variant="ghost">记忆树</Button>
+              </Link>
+            )}
             <Link to="/books">
               <Button variant="ghost">换词书</Button>
             </Link>

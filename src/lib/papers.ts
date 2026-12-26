@@ -1,4 +1,5 @@
 import { PAPER_DATA_VER } from "./trans";
+import { parseJsonArrayText, parseJsonText } from "./paperIndexParse.ts";
 
 /** 试卷数据格式，详见 docs/试卷数据格式.md */
 export type ExamId =
@@ -126,9 +127,29 @@ export const KIND_NAMES: Record<SectionKind, string> = {
   writing: "写作",
 };
 
-/** 按考试叫法：四六级的阅读理解叫"仔细阅读" */
+/** 按考试叫法：四六级的阅读理解叫"仔细阅读"；日语能力考走 kindLabel 的 JLPT 叫法 */
 export function kindName(kind: SectionKind, exam?: ExamId) {
-  return kind === "reading" && (exam === "cet4" || exam === "cet6") ? "仔细阅读" : KIND_NAMES[kind];
+  return kind === "reading" && (exam === "cet4" || exam === "cet6") ? "仔细阅读" : kindLabel(kind, exam);
+}
+
+/** 日语能力考（JLPT）的题型叫法：文字・語彙 / 文法 / 読解 / 聴解 */
+const JA_KIND_NAMES: Record<SectionKind, string> = {
+  listening: "聴解",
+  cloze: "文法",
+  banked: "文字・語彙",
+  matching: "情報検索",
+  reading: "読解",
+  order: "文の並べ替え",
+  translation: "翻訳",
+  writing: "作文",
+};
+
+/**
+ * 界面上的题型名：英语与原来直接用 KIND_NAMES 时逐字一致（四六级要叫"仔细阅读"的地方仍走 kindName），
+ * 日语能力考用 JLPT 的叫法。
+ */
+export function kindLabel(kind: SectionKind, exam?: string | null): string {
+  return exam && exam.startsWith("jlpt") ? JA_KIND_NAMES[kind] : KIND_NAMES[kind];
 }
 
 export interface Section {
@@ -218,9 +239,10 @@ export function loadPaperIndex(): Promise<PaperIndexItem[]> {
     indexPromise = fetch("/papers/index.json").then(async (r) => {
       if (r.status === 404) return (indexLoaded = []);
       if (!r.ok) throw new Error(`加载试卷目录失败：${r.status}`);
-      const ct = r.headers.get("content-type") || "";
-      if (ct.includes("text/html")) return (indexLoaded = []);
-      return (indexLoaded = await r.json());
+      // 不只看 content-type：Tauri 的 asset 协议找不到文件会回退 index.html，MIME 却按 .json 判成 application/json。
+      // 统一按文本读出再解析，HTML / 非 JSON / 非数组一律当作还没有收录试卷。
+      indexLoaded = parseJsonArrayText<PaperIndexItem>(await r.text());
+      return indexLoaded;
     });
     indexPromise.catch(() => (indexPromise = null));
   }
@@ -312,11 +334,13 @@ export function loadPaper(id: string): Promise<Paper> {
   if (!paperCache.has(id)) {
     // 解析层可能没有（还没整理过），拿不到就用试卷里自带的
     const explain = fetch(`/papers/explain/${encodeURIComponent(id)}.json?v=${PAPER_DATA_VER}`)
-      .then((r) => (r.ok ? (r.json() as Promise<ExplainFile>) : null))
+      .then(async (r) => (r.ok ? parseJsonText<ExplainFile>(await r.text()) : null))
       .catch(() => null);
     const p = fetch(`/papers/${encodeURIComponent(id)}.json?v=${PAPER_DATA_VER}`).then(async (r) => {
       if (!r.ok) throw new Error(r.status === 404 ? "没有找到这套试卷" : `加载试卷失败：${r.status}`);
-      const paper = (await r.json()) as Paper;
+      // 与目录同理：Tauri 找不到文件会回退 index.html，非 JSON 或缺少 sections 的当作没找到
+      const paper = parseJsonText<Paper>(await r.text());
+      if (!paper || typeof paper !== "object" || !Array.isArray(paper.sections)) throw new Error("没有找到这套试卷");
       if (SQUISH_FIXED_PDFS.has(paper.id) && paper.pdf?.src && !paper.pdf.src.includes("?")) {
         paper.pdf = { ...paper.pdf, src: `${paper.pdf.src}?v=2` };
       }

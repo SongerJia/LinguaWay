@@ -31,6 +31,7 @@ import { quizOf, runTool } from "@/lib/agentTools";
 import { bumpDay } from "@/lib/db";
 import { isIeltsExam, type ExamId } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
+import { activeProfile } from "@/lib/lang";
 import { speak } from "@/lib/speech";
 import { getTargetMeta, resolveTargetExam } from "@/lib/targetExam";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,20 @@ export function SpeakingUnifiedPage() {
   const targetExam = resolveTargetExam(settings);
   if (isIeltsExam(targetExam)) {
     return <SpeakingPage />;
+  }
+  // 日语能力考（JLPT）不设口语科目：不展示英语 CET-SET / 考研复试的口语题库
+  if (!activeProfile().hasSpeaking) {
+    const meta = getTargetMeta(targetExam);
+    return (
+      <div>
+        <PageHeader title="口语训练" desc={`当前目标：${meta.name}`} />
+        <EmptyState
+          icon={<Microphone className="size-[22px]" />}
+          title="日语能力考不设口语科目"
+          desc="JLPT 只考文字・語彙、文法、読解与聴解，没有口语。可前往「专项训练」练阅读与语法，或在「听力精练」练聴解。"
+        />
+      </div>
+    );
   }
   return <TargetSpeakingView targetExam={targetExam} />;
 }
