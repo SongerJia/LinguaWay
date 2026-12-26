@@ -163,6 +163,12 @@ export async function pickPapersFromDisk(): Promise<ImportSummary | null> {
   if (!selected) return null;
   const paths = Array.isArray(selected) ? selected : [selected];
   if (!paths.length) return null;
+  return importPaperPaths(paths);
+}
+
+/** 直接按路径导入（拖拽到窗口 / 其他入口用） */
+export async function importPaperPaths(paths: string[]): Promise<ImportSummary> {
+  if (!IS_TAURI) return { imported: [], errors: ["只在安装版可用"], notes: [] };
   return invoke<ImportSummary>("import_user_papers", { paths });
 }
 
@@ -180,4 +186,43 @@ export async function localPapersDir(): Promise<string> {
   } catch {
     return "";
   }
+}
+
+// ---------- 资料库目录：可自选 / 恢复默认 / 打开目录 ----------
+
+export interface PapersDirInfo {
+  current: string;
+  defaultDir: string;
+  custom: boolean;
+  files: number;
+  bytes: number;
+}
+
+export async function papersDirInfo(): Promise<PapersDirInfo | null> {
+  if (!IS_TAURI) return null;
+  try {
+    return await invoke<PapersDirInfo>("papers_dir_info");
+  } catch {
+    return null;
+  }
+}
+
+/** 设置资料库目录（null = 恢复默认）；Rust 侧会把旧目录里的文件复制过去 */
+export async function setPapersDir(dir: string | null): Promise<PapersDirInfo> {
+  return invoke<PapersDirInfo>("set_papers_dir", { dir });
+}
+
+/** 弹文件夹选择框 → 设置资料库目录；取消返回 null */
+export async function choosePapersDir(): Promise<PapersDirInfo | null> {
+  if (!IS_TAURI) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const selected = await open({ directory: true, multiple: false, title: "选择资料库文件夹" });
+  if (!selected || Array.isArray(selected)) return null;
+  return setPapersDir(selected);
+}
+
+/** 用系统文件管理器打开资料库目录 */
+export async function openPapersDir(): Promise<void> {
+  if (!IS_TAURI) return;
+  await invoke("open_papers_dir");
 }

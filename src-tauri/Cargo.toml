@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.3.1"
+version = "0.3.2"
 description = "A Tauri App"
 authors = ["you"]
 license = ""
@@ -24,6 +24,8 @@ log = "0.4"
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
 git2 = { version = "0.22", default-features = false, features = ["https"] }
 keyring = "3"
 uuid = { version = "1", features = ["v4"] }

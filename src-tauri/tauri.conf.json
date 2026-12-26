@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "语之道",
   "mainBinaryName": "yuzhidao",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "identifier": "com.songerjia.cetpath",
   "build": {
     "frontendDist": "../dist",

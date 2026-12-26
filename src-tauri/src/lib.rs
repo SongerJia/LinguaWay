@@ -5,20 +5,92 @@ use std::path::{Component, Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
-/// 用户资料库（appDataDir/papers）：安装版里用户自己导入的试卷放这里，
+/// 用户资料库默认目录（appDataDir/papers）：安装版里用户自己导入的试卷放这里，
 /// 和安装包里内置的 public/papers 分开存放；内置目录只读，卸载/升级不碰这里。
+/// 用户可以在设置里换目录（记在 appDataDir/papers-config.json 的 dir 字段）。
 const PAPERS_SUBDIR: &str = "papers";
+const PAPERS_CFG: &str = "papers-config.json";
 /// 单个资源文件上限（误选超大文件时直接拒绝）
 const MAX_ASSET_BYTES: u64 = 200 * 1024 * 1024;
 
+fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| format!("拿不到应用数据目录：{e}"))
+}
+
+fn default_papers_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app_data(app)?.join(PAPERS_SUBDIR))
+}
+
+/// 用户在设置里自己选的资料库目录（没有 / 不是绝对路径就当没设置）
+fn custom_papers_dir(app: &AppHandle) -> Option<PathBuf> {
+    let text = fs::read_to_string(app_data(app).ok()?.join(PAPERS_CFG)).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let s = v.get("dir")?.as_str()?.trim().to_string();
+    if s.is_empty() {
+        return None;
+    }
+    let p = PathBuf::from(s);
+    if p.is_absolute() {
+        Some(p)
+    } else {
+        None
+    }
+}
+
 fn papers_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("拿不到应用数据目录：{e}"))?
-        .join(PAPERS_SUBDIR);
+    let dir = match custom_papers_dir(app) {
+        Some(d) => d,
+        None => default_papers_dir(app)?,
+    };
     fs::create_dir_all(&dir).map_err(|e| format!("建资料库目录失败：{e}"))?;
     Ok(dir)
+}
+
+/// 目录里有多少文件、总字节（递归）
+fn dir_stats(dir: &Path) -> (u64, u64) {
+    let mut files = 0u64;
+    let mut bytes = 0u64;
+    if let Ok(rd) = fs::read_dir(dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                let (f, b) = dir_stats(&p);
+                files += f;
+                bytes += b;
+            } else if let Ok(m) = e.metadata() {
+                files += 1;
+                bytes += m.len();
+            }
+        }
+    }
+    (files, bytes)
+}
+
+/// 把旧资料库的文件复制到新目录（同名覆盖），返回复制的文件数
+fn copy_dir_all(src: &Path, dst: &Path) -> Result<u64, String> {
+    fs::create_dir_all(dst).map_err(|e| format!("建新资料库目录失败：{e}"))?;
+    let mut n = 0u64;
+    for e in fs::read_dir(src).map_err(|e| format!("读旧资料库目录失败：{e}"))?.flatten() {
+        let p = e.path();
+        let to = dst.join(e.file_name());
+        if p.is_dir() {
+            n += copy_dir_all(&p, &to)?;
+        } else if p.is_file() {
+            fs::copy(&p, &to).map_err(|e| format!("复制 {} 失败：{e}", p.display()))?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct PapersDirInfo {
+    current: String,
+    default_dir: String,
+    custom: bool,
+    files: u64,
+    bytes: u64,
 }
 
 /// 只接受普通相对路径（a/b/c.json），拒绝绝对路径、`..`、盘符，防止越出资料库目录
@@ -44,6 +116,79 @@ fn safe_rel(rel: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 fn user_papers_dir(app: AppHandle) -> Result<String, String> {
     Ok(papers_dir(&app)?.to_string_lossy().into_owned())
+}
+
+fn papers_dir_info_of(app: &AppHandle) -> Result<PapersDirInfo, String> {
+    let def = default_papers_dir(app)?;
+    let cur = papers_dir(app)?;
+    let (files, bytes) = dir_stats(&cur);
+    Ok(PapersDirInfo {
+        custom: cur != def,
+        current: cur.to_string_lossy().into_owned(),
+        default_dir: def.to_string_lossy().into_owned(),
+        files,
+        bytes,
+    })
+}
+
+/// 资料库目录信息：当前 / 默认 / 是否自定义 / 文件数 / 字节数
+#[tauri::command]
+fn papers_dir_info(app: AppHandle) -> Result<PapersDirInfo, String> {
+    papers_dir_info_of(&app)
+}
+
+/// 设置资料库目录（dir = None 恢复默认）。切换时把旧目录里的文件复制到新目录（同名覆盖）。
+/// 返回新目录的信息；校验：必须是绝对路径、不能是盘符根目录、可创建、可写。
+#[tauri::command]
+fn set_papers_dir(app: AppHandle, dir: Option<String>) -> Result<PapersDirInfo, String> {
+    let old = papers_dir(&app)?;
+    let cfg_path = app_data(&app)?.join(PAPERS_CFG);
+    let chosen = dir.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(PathBuf::from);
+    let new_dir = match chosen.as_ref() {
+        None => default_papers_dir(&app)?, // 恢复默认
+        Some(p) => {
+            if !p.is_absolute() {
+                return Err("请选择一个完整路径的文件夹".into());
+            }
+            // 盘符根（C:\）或 / 不要当资料库：至少要有一个真正的文件夹名
+            if !p.components().any(|c| matches!(c, Component::Normal(_))) {
+                return Err("不能把盘符根目录当资料库，请选一个具体的文件夹（例如 D:\\语之道资料库）".into());
+            }
+            fs::create_dir_all(p).map_err(|e| format!("建不了这个文件夹（检查权限 / 磁盘）：{e}"))?;
+            let probe = p.join(".yz-write-test");
+            fs::write(&probe, b"ok").map_err(|e| format!("这个文件夹不可写：{e}"))?;
+            let _ = fs::remove_file(&probe);
+            p.clone()
+        }
+    };
+    fs::create_dir_all(&new_dir).map_err(|e| format!("建资料库目录失败：{e}"))?;
+    if old != new_dir && old.is_dir() {
+        copy_dir_all(&old, &new_dir).map_err(|e| format!("搬移资料库里已有的文件失败（已取消切换）：{e}"))?;
+    }
+    match chosen {
+        Some(p) => {
+            let text = serde_json::json!({ "dir": p.to_string_lossy() }).to_string();
+            fs::write(&cfg_path, text).map_err(|e| format!("保存资料库配置失败：{e}"))?;
+        }
+        None => {
+            let _ = fs::remove_file(&cfg_path);
+        }
+    }
+    papers_dir_info_of(&app)
+}
+
+/// 用系统文件管理器打开资料库目录（Windows 资源管理器 / macOS Finder / Linux xdg-open）
+#[tauri::command]
+fn open_papers_dir(app: AppHandle) -> Result<(), String> {
+    let dir = papers_dir(&app)?;
+    #[cfg(target_os = "windows")]
+    let mut cmd = std::process::Command::new("explorer");
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(dir.as_os_str()).spawn().map_err(|e| format!("打开目录失败：{e}"))?;
+    Ok(())
 }
 
 /// 读资料库里一个文件（前端 fetch `/papers/...` 拿不到内置文件时回落调这里）→ 原始字节
@@ -279,6 +424,14 @@ fn remove_user_paper(app: AppHandle, id: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -292,6 +445,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             user_papers_dir,
+            papers_dir_info,
+            set_papers_dir,
+            open_papers_dir,
             read_user_asset,
             list_user_papers,
             import_user_papers,

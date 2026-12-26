@@ -14,7 +14,7 @@ import { StickyTab } from "@/components/paper-ui";
 import { AgentModel } from "@/components/AgentModel";
 import { IS_PREVIEW } from "@/lib/preview";
 import { IS_TAURI } from "@/lib/runtime";
-import { localPapersDir } from "@/lib/userPapers";
+import { LocalLibrarySettings } from "@/components/LocalLibrarySettings";
 import { GitBackupSettings } from "@/components/GitBackupSettings";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
@@ -124,10 +124,6 @@ export function SettingsPage() {
   const accentVoices = voices.filter((v) => voiceMatchesAccent(v.lang, accent));
   const currentVoice = s.voiceURI && accentVoices.some((v) => v.voiceURI === s.voiceURI) ? s.voiceURI : "";
   const fileRef = useRef<HTMLInputElement>(null);
-  const [papersDir, setPapersDir] = useState("");
-  useEffect(() => {
-    if (IS_TAURI) void localPapersDir().then(setPapersDir);
-  }, []);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
@@ -322,16 +318,7 @@ export function SettingsPage() {
       </Group>
 
       <Group title="数据">
-
-        {IS_TAURI && (
-
-          <Row title="本地资料库（安装版）" desc={papersDir ? <>自己导入的试卷放在这里：<span className="font-[family-name:var(--font-mono)] text-[12px] break-all">{papersDir}</span>；在「真题训练」页点「导入本地试卷」选 JSON / PDF 即可</> : "在「真题训练」页点「导入本地试卷」选 JSON / PDF 即可"}>
-
-            <span className="tag-paper">安装版</span>
-
-          </Row>
-)}
-
+        {IS_TAURI && <LocalLibrarySettings />}
         <GitBackupSettings />
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
           学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
@@ -367,7 +354,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.3.1（单机版）</p>
+          <p>语之道 v0.3.2（单机版）</p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">

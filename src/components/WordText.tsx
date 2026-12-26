@@ -2,6 +2,7 @@ import { createContext, Fragment, memo, useContext, useEffect, useMemo, useRef, 
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
 import { loadLemma } from "@/lib/dict";
+import { jaDeinflect } from "@/lib/jaInflect";
 import { activeProfile, type LangCode } from "@/lib/lang";
 import { BLANK_RE, sentenceAt as sentenceAtLang, tokenizeWords } from "@/lib/tokenize";
 import { cn } from "@/lib/utils";
@@ -56,18 +57,39 @@ function phrasesOf(vocab: Set<string>) {
  * hits：词的序号 → 是不是这个词/短语的最后一个（小标记画在最后）；keys：命中的生词本条目。
  * sent：每个词在第几句，短语不跨句。
  */
+// 日语活用形缓存：食べました → [食べる, 食べる候補…]（同一段正文每次重画不重复算）
+const jaCandCache = new Map<string, string[]>();
+function jaCandidates(k: string): string[] {
+  let c = jaCandCache.get(k);
+  if (!c) {
+    c = jaDeinflect(k).map((x) => x.form);
+    if (jaCandCache.size > 4000) jaCandCache.clear();
+    jaCandCache.set(k, c);
+  }
+  return c;
+}
+
 export function vocabHits(tokens: string[], m: VocabMarks, sent?: number[]) {
   const hits = new Map<number, boolean>();
   const keys = new Set<string>();
   if (!m.vocab.size) return { hits, keys };
   const phrases = phrasesOf(m.vocab);
+  const ja = activeProfile().code === "ja";
+  // alts：这个词的各种可能写法（原词形、词形表回指的原形；日语再加去活用候选，如 食べました→食べる）
   const forms = tokens.map((t) => {
     const k = normTok(t);
-    return [k, m.lemma[k] ?? k];
+    const base = m.lemma[k] ?? k;
+    const alts = [k, base];
+    if (ja && k && !m.vocab.has(k) && !m.vocab.has(base)) {
+      for (const c of jaCandidates(k)) if (!alts.includes(c)) alts.push(c);
+    }
+    return alts;
   });
-  forms.forEach(([k, base], i) => {
+  forms.forEach((alts, i) => {
+    const k = alts[0];
+    const base = alts[1];
     if (!k) return;
-    const word = m.vocab.has(k) ? k : m.vocab.has(base) ? base : null;
+    const word = m.vocab.has(k) ? k : m.vocab.has(base) ? base : alts.find((a) => m.vocab.has(a)) ?? null;
     if (word) {
       keys.add(word);
       if (!hits.has(i)) hits.set(i, true);
@@ -75,7 +97,7 @@ export function vocabHits(tokens: string[], m: VocabMarks, sent?: number[]) {
     for (const { toks: p, key } of [...(phrases.get(k) ?? []), ...(base !== k ? (phrases.get(base) ?? []) : [])]) {
       const end = i + p.length - 1;
       if (end >= forms.length || (sent && sent[end] !== sent[i])) continue;
-      if (!p.every((t, j) => forms[i + j][0] === t || forms[i + j][1] === t)) continue;
+      if (!p.every((t, j) => forms[i + j].includes(t))) continue;
       keys.add(key);
       for (let j = i; j < end; j++) hits.set(j, hits.get(j) ?? false);
       hits.set(end, true);

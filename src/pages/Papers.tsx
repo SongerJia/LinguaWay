@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileText } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
 import { EXAMS, invalidatePaperIndex, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
 import { IS_TAURI } from "@/lib/runtime";
-import { pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
+import { importPaperPaths, pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { pct, useAttemptItems, usePaperIndex } from "@/lib/insights";
@@ -110,6 +110,58 @@ export function PapersPage() {
   const { index, error } = usePaperIndex();
   const items = useAttemptItems(index);
   const [status, setStatus] = useState<Status>("all");
+  const [drag, setDrag] = useState(false);
+  const [dropMsg, setDropMsg] = useState<string | null>(null);
+
+  // 安装版：把试卷 JSON / PDF 拖到窗口就导入（复用资料库的 import_user_papers）
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        unlisten = await getCurrentWindow().onDragDropEvent((event) => {
+          if (disposed) return;
+          const p = event.payload;
+          if (p.type === "enter" || p.type === "over") {
+            setDrag(true);
+            return;
+          }
+          if (p.type === "leave") {
+            setDrag(false);
+            return;
+          }
+          setDrag(false);
+          const paths = p.paths.filter((x) => /\.(json|pdf)$/i.test(x));
+          if (!paths.length) {
+            setDropMsg("拖进来的不是 .json / .pdf 文件");
+            return;
+          }
+          setDropMsg("正在导入…");
+          void importPaperPaths(paths)
+            .then((s) => {
+              if (disposed) return;
+              const parts: string[] = [];
+              if (s.imported.length) parts.push(`已导入 ${s.imported.length} 套：${s.imported.map((x) => x.title).join("、")}`);
+              if (s.errors.length) parts.push(`未导入：${s.errors.join("；")}`);
+              setDropMsg(parts.join("。") || "没有变化");
+              if (s.imported.length) {
+                invalidatePaperIndex();
+                window.setTimeout(() => window.location.reload(), 1200);
+              }
+            })
+            .catch((e) => setDropMsg(`导入出错：${(e as Error).message}`));
+        });
+      } catch {
+        /* 非 Tauri 环境 */
+      }
+    })();
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
 
   const attemptMap = useMemo(() => new Map((items ?? []).filter((it) => !it.section).map((it) => [it.paper.id, it.attempt])), [items]);
   const exam = resolveTargetExam(settings);
@@ -159,6 +211,12 @@ export function PapersPage() {
 
   return (
     <div>
+      {IS_TAURI && drag && (
+        <div className="pointer-events-none fixed inset-0 z-[9998] flex items-center justify-center bg-[var(--blue)]/10">
+          <div className="rounded-[14px] bg-white px-5 py-3 text-[14px] font-medium shadow-[var(--elev-2)]">松开鼠标，把试卷（.json / .pdf）导入本地资料库</div>
+        </div>
+      )}
+      {IS_TAURI && dropMsg && <div className="mb-3 text-[12.5px] leading-4 text-[var(--ink-500)]">{dropMsg}</div>}
       <PageHeader
         title="真题训练"
         desc={
