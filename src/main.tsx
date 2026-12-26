@@ -22,6 +22,7 @@ import { HomePage } from "./pages/Home";
 import { IS_PREVIEW, installOwnModel, installPreview } from "./lib/preview";
 import { NotFoundPage } from "./pages/NotFound";
 import { IS_TAURI } from "./lib/runtime";
+import { installLocalPapers } from "./lib/userPapers";
 
 /*
  * 页面按需加载：首页只带首页的代码；做题页（连同 pdf.js、听力条、画笔）、统计图表、背词等各自一包，
@@ -65,6 +66,7 @@ if (typeof window !== "undefined" && "caches" in window) {
 }
 if (IS_PREVIEW) installPreview();
 else installOwnModel(); // 正式版：学习者在设置里填了自己的模型，选它时浏览器直接调
+if (IS_TAURI) installLocalPapers(); // 安装版：/papers/... 内置拿不到时回落读用户本地资料库
 void loadMe(); // 从哪个页面打开都先查登录、开始同步
 
 const router = createBrowserRouter([

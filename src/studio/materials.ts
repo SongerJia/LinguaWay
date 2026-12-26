@@ -8,6 +8,7 @@ import { usePaperIndex } from "@/lib/insights";
 import {
   findAudioLine,
   isIeltsExam,
+  isListeningKind,
   loadPaper,
   type AudioLine,
   type ExamId,
@@ -112,13 +113,13 @@ export interface ListeningCatalogItem {
 /** 目录里自身带独立录音、非第3套拼装听力的试卷 */
 export function isOwnAudioPaper(item: PaperIndexItem): boolean {
   if (!item.hasAudio) return false;
-  return item.sections.some((s) => s.kind === "listening" && !s.from);
+  return item.sections.some((s) => isListeningKind(s.kind) && !s.from);
 }
 
 /** 如果某套卷的听力是从同场另一套共享过来的，映射到原音频卷 id */
 export function canonicalAudioPaperId(paperId: string, index: PaperIndexItem[]): string {
   const item = index.find((p) => p.id === paperId);
-  const listening = item?.sections.find((s) => s.kind === "listening");
+  const listening = item?.sections.find((s) => isListeningKind(s.kind));
   return listening?.from ?? paperId;
 }
 
@@ -132,7 +133,7 @@ export function useWrongAudioTargets(
     () =>
       ieltsMode
         ? Promise.resolve<MasteryRow[]>([])
-        : db.mastery.where("kind").equals("listening").toArray().catch(() => []),
+        : db.mastery.where("kind").anyOf(["listening", "choukai"]).toArray().catch(() => []),
     [ieltsMode],
   );
   const ieltsRows = useLiveQuery<IeltsMasteryRow[]>(
@@ -283,7 +284,7 @@ export function loadStudioPack(paperId: string): Promise<StudioPack> {
       touchAudio(audioSrc);
     }
 
-    const listeningSections = paper.sections.filter((s) => s.kind === "listening");
+    const listeningSections = paper.sections.filter((s) => isListeningKind(s.kind));
     const groups = listeningSections.flatMap((s) => s.groups);
     const audioSegs = paper.audio?.segments ?? [];
 

@@ -10,9 +10,10 @@ const publicRoot = process.env.YZ_PUBLIC_DIR
   ? path.resolve(process.env.YZ_PUBLIC_DIR)
   : path.join(root, "public");
 const dir = path.join(publicRoot, "papers");
-const EXAMS = ["kaoyan1", "kaoyan2", "cet4", "cet6"];
-// banked：选词填空，matching：长篇阅读（段落信息匹配），reading：阅读理解 / 仔细阅读
-const KINDS = ["listening", "cloze", "banked", "matching", "reading", "order", "translation", "writing"];
+const EXAMS = ["kaoyan1", "kaoyan2", "cet4", "cet6", "jlpt-n1", "jlpt-n2", "jlpt-n3", "jlpt-n4", "jlpt-n5"];
+// 英语：banked 选词填空、matching 长篇阅读（段落信息匹配）、reading 阅读理解 / 仔细阅读
+// 日语（JLPT）：moji 文字・語彙、bunpo 文法、dokkai 読解、choukai 聴解
+const KINDS = ["listening", "cloze", "banked", "matching", "reading", "order", "translation", "writing", "moji", "bunpo", "dokkai", "choukai"];
 
 function resolveSharedAudio(paper, byId) {
   if (paper.audio) return { audio: paper.audio, badRef: null };
@@ -49,8 +50,12 @@ function check(paper, file, byId) {
     }
   }
 
+  const JLPT_KINDS = ["moji", "bunpo", "dokkai", "choukai"];
   for (const s of paper.sections ?? []) {
     if (!KINDS.includes(s.kind)) err(`section ${s.id} 的 kind 必须是 ${KINDS.join(" / ")}`);
+    // JLPT 只有四科；英语考种也不该混进日语的题型
+    if (paper.exam?.startsWith("jlpt") && !JLPT_KINDS.includes(s.kind)) err(`JLPT 试卷的题型只能是 ${JLPT_KINDS.join(" / ")}（section ${s.id} 是 ${s.kind}）`);
+    if (!paper.exam?.startsWith("jlpt") && JLPT_KINDS.includes(s.kind)) err(`英语试卷不能用日语题型 ${s.kind}（section ${s.id}）`);
     for (const g of s.groups ?? []) {
       if (g.audioSegment && !segIds.has(g.audioSegment)) err(`group ${g.id} 引用了不存在的听力分段 ${g.audioSegment}`);
       if (s.kind === "order") {

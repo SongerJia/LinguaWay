@@ -11,6 +11,11 @@ export const SUGGEST_SEC: Record<SectionKind, number> = {
   order: 120,
   translation: 15 * 60,
   writing: 30 * 60,
+  // JLPT：文字・語彙约 40 秒/题，文法 45 秒/题，読解 2 分钟/题，聴解 1 分钟/题（按 N3 节奏估）
+  moji: 40,
+  bunpo: 45,
+  dokkai: 120,
+  choukai: 60,
 };
 
 /** 题目 id → 建议用时（秒） */

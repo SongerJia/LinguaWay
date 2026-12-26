@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { FileText } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
-import { EXAMS, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
+import { EXAMS, invalidatePaperIndex, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
+import { IS_TAURI } from "@/lib/runtime";
+import { pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { pct, useAttemptItems, usePaperIndex } from "@/lib/insights";
@@ -44,7 +46,7 @@ function PaperCard({ paper, attempt }: { paper: PaperIndexItem; attempt?: Attemp
         )}
         <p className="mt-0.5 truncate text-[13px] text-[var(--ink-500)]">
           {/* 四六级每套都有听力，"含听力"不用每张卡都写（平板两列时会把这一行挤出省略号） */}
-          {[`${paper.questionCount} 题`, paper.durationMinutes && `${paper.durationMinutes} 分钟`].filter(Boolean).join(" · ")}
+          {[paper.local && "本地导入", `${paper.questionCount} 题`, paper.durationMinutes && `${paper.durationMinutes} 分钟`].filter(Boolean).join(" · ")}
         </p>
         <div className="mt-2.5 text-[14px]">
           {status === "done" ? (
@@ -67,6 +69,41 @@ function PaperCard({ paper, attempt }: { paper: PaperIndexItem; attempt?: Attemp
   );
 }
 
+/** 安装版（Tauri）：从本地选试卷 JSON/PDF 导入到用户资料库，导入后刷新页面重建目录 */
+function ImportLocalPapers() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const s = await pickPapersFromDisk();
+      if (!s) return; // 取消选择
+      const parts: string[] = [];
+      if (s.imported.length) parts.push(`已导入 ${s.imported.length} 套：${s.imported.map((p) => p.title).join("、")}`);
+      if (s.errors.length) parts.push(`未导入：${s.errors.join("；")}`);
+      if (s.notes?.length) parts.push(s.notes.join("；"));
+      setMsg(parts.join("。") || "没有变化");
+      if (s.imported.length) {
+        invalidatePaperIndex();
+        window.setTimeout(() => window.location.reload(), 1200);
+      }
+    } catch (e) {
+      setMsg(`导入出错：${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button type="button" className="pill" onClick={() => void run()} disabled={busy}>
+        {busy ? "导入中…" : "导入本地试卷"}
+      </button>
+      {msg && <span className="max-w-80 text-[12px] leading-4 text-[var(--ink-500)]">{msg}</span>}
+    </span>
+  );
+}
+
 /** 真题训练只回答"做哪套"：像一个试卷架——每年一个档案夹，左边伸出年份便签，里面按场次放卷子 */
 export function PapersPage() {
   const settings = useSettings();
@@ -81,6 +118,17 @@ export function PapersPage() {
   const all = (index ?? []).filter((p) => normalizeTargetExam(p.exam) === exam);
   const papers = all.filter((p) => status === "all" || statusOf(attemptMap.get(p.id)) === status);
   const count = (s: Status) => (s === "all" ? all.length : all.filter((p) => statusOf(attemptMap.get(p.id)) === s).length);
+  const local = all.filter((p) => p.local);
+  const removeLocal = async (id: string, title: string) => {
+    if (!confirm(`移除本地导入的「${title}」？会删掉本地资料库里的这套试卷文件（做题记录保留）。`)) return;
+    try {
+      await removeUserPaper(id);
+      invalidatePaperIndex();
+      window.location.reload();
+    } catch (e) {
+      alert(`移除失败：${(e as Error).message}`);
+    }
+  };
 
   // 年份 → 上半年 / 下半年 → 套
   const years = useMemo(() => {
@@ -123,17 +171,40 @@ export function PapersPage() {
           </>
         }
         actions={
-          !ieltsMode && all.length > 0 ? (
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="按状态筛选">
-              {FILTERS.map(({ value, label }) => (
-                <button key={value} type="button" role="radio" aria-checked={status === value} onClick={() => setStatus(value)} className={cn("pill", status === value && "pill-on")}>
-                  {label} <span className="num">{count(value)}</span>
-                </button>
-              ))}
+          !ieltsMode && (all.length > 0 || IS_TAURI) ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {IS_TAURI && <ImportLocalPapers />}
+              {all.length > 0 && (
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="按状态筛选">
+                  {FILTERS.map(({ value, label }) => (
+                    <button key={value} type="button" role="radio" aria-checked={status === value} onClick={() => setStatus(value)} className={cn("pill", status === value && "pill-on")}>
+                      {label} <span className="num">{count(value)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : undefined
         }
       />
+
+      {IS_TAURI && local.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--ink-500)]">
+          <span>本地导入的试卷：</span>
+          {local.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1">
+              {p.title}
+              <button
+                type="button"
+                onClick={() => void removeLocal(p.id, p.title)}
+                className="text-[var(--ink-300)] underline-offset-2 hover:text-[var(--red)] hover:underline"
+              >
+                移除
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {ieltsMode ? (
         <IeltsPapersView exam={exam} />
@@ -141,7 +212,13 @@ export function PapersPage() {
         <>
           {error && <EmptyState title="试卷目录加载失败" desc={error} />}
           {!index && !error && <LoadingBlock />}
-          {index && all.length === 0 && <EmptyState icon={<FileText className="size-[22px]" />} title={`还没有收录${examName}`} desc="真题导入方法见 docs/试卷数据格式.md。" />}
+          {index && all.length === 0 && (
+            <EmptyState
+              icon={<FileText className="size-[22px]" />}
+              title={`还没有收录${examName}`}
+              desc={IS_TAURI ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 试卷文件）；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
+            />
+          )}
           {all.length > 0 && papers.length === 0 && <p className="py-12 text-center text-[14px] text-[var(--ink-500)]">没有符合条件的试卷</p>}
 
           <div className={cn(showIndex && "grid grid-cols-[minmax(0,1fr)_48px] gap-4")}>

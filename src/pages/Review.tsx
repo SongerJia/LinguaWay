@@ -17,6 +17,7 @@ import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 import { useCachedLiveQuery } from "@/lib/live";
 import { WordsTabs } from "@/components/WordsTabs";
+import { DictMissingNote } from "@/components/DictMissingNote";
 import { Button, LoadingBlock, PageHeader, ProgressBar, Segmented } from "@/components/ui";
 import { DefinitionLines } from "@/components/WordPopover";
 import { HighlightSentence } from "@/components/HighlightSentence";
@@ -103,6 +104,7 @@ function StartScreen({ onStart }: { onStart: (method: MemoryMethod) => void }) {
   return (
     <div className="space-y-5">
       <WordsTabs />
+      <DictMissingNote />
       <PageHeader
         title="单词秘境"
         actions={

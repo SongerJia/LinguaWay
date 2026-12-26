@@ -1,4 +1,5 @@
 import { glossCached } from "./contextSense";
+import { jaDeinflect } from "./jaInflect";
 import { activeProfile } from "./lang";
 import { db } from "./db";
 import { pickSense } from "./senseMatch";
@@ -36,6 +37,10 @@ export interface LookupResult {
   /** 连字符复合词整体查不到时，各部分分别的结果（gallery-going → gallery、going）；entry/lemma 是第一个部分的，老的调用方照旧能用 */
   parts?: LookupResult[];
 }
+
+/** 当前语言的词典数据是否缺失（meta.json 取不到，如日语词典还没构建）：给界面做「请先构建词典」的提示用 */
+let dictMissing = false;
+export const isDictMissing = () => dictMissing;
 
 const shardCache = new Map<string, Promise<Record<string, DictEntry>>>();
 let lemmaPromise: Promise<Record<string, string>> | null = null;
@@ -290,6 +295,8 @@ async function lookupInner(raw: string): Promise<LookupResult | null> {
   if (!query) return null;
   const plain = await lookupPlain(query);
   if (plain) return plain;
+  // 日语：直接查不到时按活用规则剥回辞书形候选（食べました → 食べる）；英语分支完全不经过这里
+  if (activeProfile().code === "ja") return lookupJapanese(query);
   for (const v of americanize(query)) {
     const r = await lookupPlain(v);
     if (r) return { ...r, query, form: r.form ? `${r.form}（英式拼写）` : "英式拼写" };
@@ -328,11 +335,51 @@ async function lookupPlain(query: string): Promise<LookupResult | null> {
   return null;
 }
 
+/** 候选词形是否在词典里：有词形表回指就用回指，否则它自己；只读词形表 + 分片，不碰 db */
+async function jaBaseOf(cand: string): Promise<string | null> {
+  const lemmaMap: Record<string, string> = await loadLemma().catch(() => ({}));
+  const base = lemmaMap[cand] ?? cand;
+  const shard = await loadShard(shardOf(base));
+  return shard[base] ? base : null;
+}
+
+/**
+ * 日语查词兜底：活用形（食べました / 書けば / 話しちゃった）在词典里只有辞书形，
+ * 先按 jaInflect 的规则剥出候选，用分片判定哪个候选是真词，命中后再走 lookupPlain 组装完整结果。
+ * 候选按剥离层数从浅到深试，先命中的优先（浅层更接近原词）。
+ */
+async function lookupJapanese(query: string): Promise<LookupResult | null> {
+  for (const cand of jaDeinflect(query)) {
+    let base: string | null;
+    try {
+      base = await jaBaseOf(cand.form);
+    } catch {
+      return null; // 词典数据缺失 / 网络异常：不再一个一个候选试下去
+    }
+    if (!base) continue;
+    const r = await lookupPlain(cand.form);
+    if (r) return { ...r, query, form: r.form ? `${r.form}（活用形）` : "活用形" };
+  }
+  return null;
+}
+
 /** 只做词形还原，不加载释义（用于标记生词） */
 export async function toLemma(raw: string): Promise<string> {
   const q = raw.toLowerCase().replace(/[’]/g, "'");
   const map = await loadLemma().catch(() => ({} as Record<string, string>));
-  return map[q] ?? q;
+  if (map[q]) return map[q];
+  // 日语活用形：读词典判定还原出的辞书形才是生词本里的键（食べました → 食べる）
+  if (activeProfile().code === "ja" && q) {
+    for (const cand of jaDeinflect(q)) {
+      try {
+        const base = await jaBaseOf(cand.form);
+        if (base) return base;
+      } catch {
+        break; // 词典缺失：按原词兜底
+      }
+    }
+  }
+  return q;
 }
 
 export const TAG_LABELS: Record<string, string> = {
@@ -384,6 +431,7 @@ export function loadBookMeta(): Promise<BookInfo[]> {
   if (!bookMetaCache) {
     bookMetaCache = (async () => {
       const profile = activeProfile();
+      dictMissing = false;
       const meta = await getJson<{ books: BookInfo[] }>(`${profile.dictBase}/meta.json`);
       const books = [...meta.books];
       // 雅思词书的兜底是英语特有的
@@ -399,8 +447,9 @@ export function loadBookMeta(): Promise<BookInfo[]> {
       }
       return books;
     })().catch(() => {
-      // 该语言的词书数据还没构建（或网络异常）：当作没有词书，不把异常抛给页面
+      // 该语言的词书数据还没构建（或网络异常）：当作没有词书，不把异常抛给页面；记下缺失，让界面给明确提示
       bookMetaCache = null;
+      dictMissing = true;
       return [] as BookInfo[];
     });
   }

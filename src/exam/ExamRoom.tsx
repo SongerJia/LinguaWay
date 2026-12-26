@@ -38,7 +38,7 @@ import { Sparkle,
 import * as G from "@/grasso";
 import { db, memoryDb, type AttemptMode, type AttemptRow } from "@/lib/db";
 import { retryPath, updateAttempt } from "@/lib/attempts";
-import { allQuestions, findAudioLine, kindLabel, kindName, SQUISH_FIXED_PDFS, type ExplainFields, type Group, type Paper, type PdfWordsPage, type Question, type Section, type SectionKind, type SectionRange } from "@/lib/papers";
+import { allQuestions, findAudioLine, isReadingKind, kindLabel, kindName, SQUISH_FIXED_PDFS, type ExplainFields, type Group, type Paper, type PdfWordsPage, type Question, type Section, type SectionKind, type SectionRange } from "@/lib/papers";
 import { suggestMap } from "@/lib/report";
 import { colorValue, COLORS, colorTool, markBounds, nibOpacity, PEN_NIBS, PEN_SIZES, type PenNib, useMarkHistory, wordAt, type ColorTool, type MarkRow, type Tool } from "@/lib/marks";
 import { setSetting, useSettings, type PenPreset } from "@/lib/settings";
@@ -907,7 +907,7 @@ export function ExamRoom({
           if (!q.page || !q.box) continue;
           if (q.options?.length) {
             get(q.page).questions.push(q);
-            if (s.kind === "reading") get(q.page).timed.add(q.id);
+            if (isReadingKind(s.kind)) get(q.page).timed.add(q.id);
             if (s.kind === "banked" || s.kind === "order") get(q.page).inline!.add(q.id);
           } else get(q.page).writes.push(q);
         }

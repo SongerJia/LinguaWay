@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SpeakerHigh } from "@phosphor-icons/react";
 import type { Grade } from "ts-fsrs";
 import { phonetic, shortTranslation, type DictEntry } from "@/lib/dict";
+import { activeProfile } from "@/lib/lang";
 import { spellGrade } from "@/lib/learning";
 import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,8 @@ function Letters({ typed, answer }: { typed: string; answer: string }) {
  */
 export function SpellCard({ word, entry, mode, onResult }: { word: string; entry: DictEntry | null | undefined; mode: "spell" | "dictation"; onResult: (g: Grade) => void }) {
   const answer = entry?.w ?? word;
+  // 日语：词条 p 是假名读音，写假名也算对（写汉字当然也算）；英语 p 是音标，不参与比对
+  const reading = activeProfile().code === "ja" && entry?.p ? entry.p : undefined;
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(0);
   const [last, setLast] = useState<string | null>(null); // 上一次拼错的
@@ -79,7 +82,7 @@ export function SpellCard({ word, entry, mode, onResult }: { word: string; entry
   const check = () => {
     const v = norm(value);
     if (!v || done.current) return;
-    if (v === norm(answer)) return finish(spellGrade(wrong, false));
+    if (v === norm(answer) || (reading && v === norm(reading))) return finish(spellGrade(wrong, false));
     const n = wrong + 1;
     setWrong(n);
     setLast(value.trim());

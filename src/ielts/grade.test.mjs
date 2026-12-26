@@ -24,7 +24,9 @@ function perfectAnswers(kg) {
   return out;
 }
 
-test("every section of all 144 split IELTS papers + keys grades 100% with model answers", () => {
+test("every section of all 144 split IELTS papers + keys grades 100% with model answers", (t) => {
+  // 雅思题库是版权资料，不进仓库（public/ielts 在 .gitignore 里）：干净检出时这条跳过，本机导入了题库才跑
+  if (!fs.existsSync(papersDir) || !fs.existsSync(keysDir)) return t.skip("public/ielts 题库未导入，跳过");
   const files = fs.readdirSync(papersDir).filter((f) => f.endsWith(".json"));
   assert.equal(files.length, 144);
   let sections = 0;

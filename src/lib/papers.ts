@@ -1,5 +1,7 @@
 import { PAPER_DATA_VER } from "./trans";
 import { parseJsonArrayText, parseJsonText } from "./paperIndexParse.ts";
+import { IS_TAURI } from "./runtime";
+import { listUserPapers } from "./userPapers";
 
 /** 试卷数据格式，详见 docs/试卷数据格式.md */
 export type ExamId =
@@ -46,6 +48,8 @@ export interface PaperIndexItem {
   hasAudio: boolean;
   durationMinutes?: number;
   sections: SectionIndexItem[];
+  /** 安装版里用户自己导入到本地资料库的试卷（不是内置的） */
+  local?: boolean;
 }
 
 /** 目录里每个部分的概要，专项训练用 */
@@ -112,8 +116,25 @@ export interface Group {
   questions: Question[];
 }
 
-/** banked：选词填空，matching：长篇阅读（段落信息匹配），reading：阅读理解（四六级叫仔细阅读） */
-export type SectionKind = "listening" | "cloze" | "banked" | "matching" | "reading" | "order" | "translation" | "writing";
+/**
+ * 题型。前 8 个是英语（四六级 / 考研）的题型；
+ * moji = 文字・語彙、bunpo = 文法、dokkai = 読解、choukai = 聴解 是 JLPT 的四科。
+ * 日语的四科和英语的 listening / reading 语义相近但没有复用：AI 提示词的 ja 四科技法键名、
+ * 统计与错题本的分科都按这四个走（isListeningKind / isReadingKind 把两边统一起来判断）。
+ */
+export type SectionKind =
+  | "listening"
+  | "cloze"
+  | "banked"
+  | "matching"
+  | "reading"
+  | "order"
+  | "translation"
+  | "writing"
+  | "moji"
+  | "bunpo"
+  | "dokkai"
+  | "choukai";
 
 /** 题型名称，按专项训练里的顺序 */
 export const KIND_NAMES: Record<SectionKind, string> = {
@@ -125,6 +146,10 @@ export const KIND_NAMES: Record<SectionKind, string> = {
   order: "新题型",
   translation: "翻译",
   writing: "写作",
+  moji: "文字・語彙",
+  bunpo: "文法",
+  dokkai: "读解",
+  choukai: "听解",
 };
 
 /** 按考试叫法：四六级的阅读理解叫"仔细阅读"；日语能力考走 kindLabel 的 JLPT 叫法 */
@@ -132,7 +157,11 @@ export function kindName(kind: SectionKind, exam?: ExamId) {
   return kind === "reading" && (exam === "cet4" || exam === "cet6") ? "仔细阅读" : kindLabel(kind, exam);
 }
 
-/** 日语能力考（JLPT）的题型叫法：文字・語彙 / 文法 / 読解 / 聴解 */
+/**
+ * 日语能力考（JLPT）的题型叫法：文字・語彙 / 文法 / 読解 / 聴解。
+ * moji / bunpo / dokkai / choukai 是 JLPT 的四科（卷面直接用这四个 kind）；
+ * 其余八行是英语题型在 JLPT 语境下的对应叫法（兼容用英语 kind 录的日语卷），保留映射。
+ */
 const JA_KIND_NAMES: Record<SectionKind, string> = {
   listening: "聴解",
   cloze: "文法",
@@ -142,6 +171,10 @@ const JA_KIND_NAMES: Record<SectionKind, string> = {
   order: "文の並べ替え",
   translation: "翻訳",
   writing: "作文",
+  moji: "文字・語彙",
+  bunpo: "文法",
+  dokkai: "読解",
+  choukai: "聴解",
 };
 
 /**
@@ -151,6 +184,11 @@ const JA_KIND_NAMES: Record<SectionKind, string> = {
 export function kindLabel(kind: SectionKind, exam?: string | null): string {
   return exam && exam.startsWith("jlpt") ? JA_KIND_NAMES[kind] : KIND_NAMES[kind];
 }
+
+/** 这个题型是不是听力（英语 listening 或日语聴解 choukai） */
+export const isListeningKind = (kind: SectionKind) => kind === "listening" || kind === "choukai";
+/** 这个题型是不是阅读 / 读解（英语 reading 或日语読解 dokkai） */
+export const isReadingKind = (kind: SectionKind) => kind === "reading" || kind === "dokkai";
 
 export interface Section {
   id: string;
@@ -236,17 +274,34 @@ export const peekPaperIndex = () => indexLoaded;
 
 export function loadPaperIndex(): Promise<PaperIndexItem[]> {
   if (!indexPromise) {
-    indexPromise = fetch("/papers/index.json").then(async (r) => {
-      if (r.status === 404) return (indexLoaded = []);
-      if (!r.ok) throw new Error(`加载试卷目录失败：${r.status}`);
-      // 不只看 content-type：Tauri 的 asset 协议找不到文件会回退 index.html，MIME 却按 .json 判成 application/json。
-      // 统一按文本读出再解析，HTML / 非 JSON / 非数组一律当作还没有收录试卷。
-      indexLoaded = parseJsonArrayText<PaperIndexItem>(await r.text());
-      return indexLoaded;
-    });
+    indexPromise = (async () => {
+      const builtin = await fetch("/papers/index.json").then(async (r): Promise<PaperIndexItem[]> => {
+        if (r.status === 404) return [];
+        if (!r.ok) throw new Error(`加载试卷目录失败：${r.status}`);
+        // 不只看 content-type：Tauri 的 asset 协议找不到文件会回退 index.html，MIME 却按 .json 判成 application/json。
+        // 统一按文本读出再解析，HTML / 非 JSON / 非数组一律当作还没有收录试卷。
+        return parseJsonArrayText<PaperIndexItem>(await r.text());
+      });
+      // 安装版：内置目录之后追加用户资料库里自己导入的试卷（同 id 以内置为准）
+      let merged = builtin;
+      if (IS_TAURI) {
+        const mine = await listUserPapers().catch(() => [] as PaperIndexItem[]);
+        if (mine.length) {
+          const have = new Set(builtin.map((p) => p.id));
+          merged = [...builtin, ...mine.filter((p) => !have.has(p.id))];
+        }
+      }
+      return (indexLoaded = merged);
+    })();
     indexPromise.catch(() => (indexPromise = null));
   }
   return indexPromise;
+}
+
+/** 清掉目录缓存（安装版导入/删除本地试卷后，下一次 loadPaperIndex 重新拼） */
+export function invalidatePaperIndex() {
+  indexPromise = null;
+  indexLoaded = null;
 }
 
 export type ExplainSource = "official" | "ai";

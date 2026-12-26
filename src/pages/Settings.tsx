@@ -13,6 +13,8 @@ import { cn, downloadText } from "@/lib/utils";
 import { StickyTab } from "@/components/paper-ui";
 import { AgentModel } from "@/components/AgentModel";
 import { IS_PREVIEW } from "@/lib/preview";
+import { IS_TAURI } from "@/lib/runtime";
+import { localPapersDir } from "@/lib/userPapers";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
 import { claimGuestRecords, countUnclaimedGuestRecords, dismissGuestRecords, syncNow, syncState } from "@/lib/sync";
@@ -121,6 +123,10 @@ export function SettingsPage() {
   const accentVoices = voices.filter((v) => voiceMatchesAccent(v.lang, accent));
   const currentVoice = s.voiceURI && accentVoices.some((v) => v.voiceURI === s.voiceURI) ? s.voiceURI : "";
   const fileRef = useRef<HTMLInputElement>(null);
+  const [papersDir, setPapersDir] = useState("");
+  useEffect(() => {
+    if (IS_TAURI) void localPapersDir().then(setPapersDir);
+  }, []);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
@@ -276,7 +282,18 @@ export function SettingsPage() {
             <SpeakerHigh className="size-[18px]" />
           </Button>
         </Row>
-        <Row title="句子和其他词" desc={speechSupported() ? "没有真人录音的词和句子用浏览器自带的语音，只列与所选口音一致的语音" : "当前浏览器不支持语音合成"}>
+        <Row
+          title="句子和其他词"
+          desc={
+            !speechSupported()
+              ? "当前浏览器不支持语音合成"
+              : accentVoices.length
+                ? "没有真人录音的词和句子用浏览器自带的语音，只列与所选口音一致的语音"
+                : lang === "ja"
+                  ? "没有检测到日语（ja-JP）系统语音，点发音不会有声音：Windows 请到「设置 → 时间和语言 → 语言和区域」添加日语并安装「语音」；安卓请到「系统设置 → 文字转语音」安装日语语音数据"
+                  : "没有检测到英语（en-US / en-GB）系统语音，点发音不会有声音：请先在系统里安装英语语音包"
+          }
+        >
           <select
             value={currentVoice ?? ""}
             onChange={(e) => setSetting("voiceURI", e.target.value || null)}
@@ -304,6 +321,16 @@ export function SettingsPage() {
       </Group>
 
       <Group title="数据">
+
+        {IS_TAURI && (
+
+          <Row title="本地资料库（安装版）" desc={papersDir ? <>自己导入的试卷放在这里：<span className="font-[family-name:var(--font-mono)] text-[12px] break-all">{papersDir}</span>；在「真题训练」页点「导入本地试卷」选 JSON / PDF 即可</> : "在「真题训练」页点「导入本地试卷」选 JSON / PDF 即可"}>
+
+            <span className="tag-paper">安装版</span>
+
+          </Row>
+
+        )}
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
           学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
         </div>

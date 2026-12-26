@@ -29,7 +29,7 @@ import { WordCard } from "@/exam/WordCard";
 import { useAgentEnabled } from "@/lib/agent";
 import { bumpDay } from "@/lib/db";
 import { addToVocab } from "@/lib/learning";
-import { isIeltsExam } from "@/lib/papers";
+import { isIeltsExam, isListeningKind } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, resolveTargetExam } from "@/lib/targetExam";
 import { findTrans, sentenceKey } from "@/lib/trans";
@@ -555,8 +555,8 @@ export function ListeningDrillPage() {
                                     const practicedCount = practicedSegMap.get(item.id)?.size ?? 0;
                                     const split = item.title.match(/^(\d{4}年\d{1,2}月)(.+)$/);
                                     const listenSec =
-                                      item.paper?.sections.find((s) => s.kind === "listening" && !s.from) ??
-                                      item.paper?.sections.find((s) => s.kind === "listening");
+                                      item.paper?.sections.find((s) => isListeningKind(s.kind) && !s.from) ??
+                                      item.paper?.sections.find((s) => isListeningKind(s.kind));
 
                                     return (
                                       <button

@@ -41,7 +41,8 @@ function phrasesOf(vocab: Set<string>) {
   if (!idx) {
     idx = new Map();
     for (const v of vocab) {
-      const toks = v.split(/\s+/).map(normTok).filter(Boolean);
+      // 日语没有词间空格：短语按正文同一套分词切开（気が付く → 気 / が / 付く），英语仍按空白切
+      const toks = (activeProfile().code === "ja" ? tokenizeWords(v).map((t) => t.word) : v.split(/\s+/)).map(normTok).filter(Boolean);
       if (toks.length < 2) continue;
       idx.set(toks[0], [...(idx.get(toks[0]) ?? []), { toks, key: v }]);
     }

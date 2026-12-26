@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, Shuffle, Target } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, attemptKey, paperPath } from "@/lib/attempts";
-import { EXAMS, isIeltsExam, kindName, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "@/lib/papers";
+import { EXAMS, isIeltsExam, isListeningKind, kindName, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "@/lib/papers";
 import { KINDS, MIN_ANSWERS, pct, spentText, useAttemptItems, useKindStats, usePaperIndex } from "@/lib/insights";
 import { setSetting, useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
@@ -218,7 +218,7 @@ export function PracticePage() {
                                     <PaperThumb id={paper.id} width={24} />
                                     <div className="min-w-0 flex-1">
                                       <div className="truncate text-[14px] font-semibold">{sittingName(paper)}</div>
-                                      <div className="mt-0.5 truncate text-[13px] text-[var(--ink-500)]">{[section.part, section.subtitle, `${section.questionCount} 题`, kind === "listening" && paper.hasAudio && "含录音"].filter(Boolean).join(" · ")}</div>
+                                      <div className="mt-0.5 truncate text-[13px] text-[var(--ink-500)]">{[section.part, section.subtitle, `${section.questionCount} 题`, isListeningKind(kind) && paper.hasAudio && "含录音"].filter(Boolean).join(" · ")}</div>
                                     </div>
                                     <div className="flex flex-none justify-end">
                                       <Status row={row} />

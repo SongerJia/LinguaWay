@@ -91,6 +91,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Run unit tests
+        run: npm test
+
+      # 之前 Android 包没跑词典构建：public/dict 是 gitignore 的，APK 里词典是空的（查词/词书全空）
+      - name: Download dictionary sources (ECDICT + Tomoshi)
+        run: |
+          mkdir -p data/raw/ecdict data/raw/tomoshi
+          curl -sS -L --retry 3 -o data/raw/ecdict/ecdict.csv https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+          curl -sS -L --retry 3 -o data/raw/tomoshi/tomoshi-dict-open.db.zst https://github.com/tomoshi-app/tomoshi-dict-data/releases/download/v2026-11-16/tomoshi-dict-open.db.zst
+
+      - name: Build dictionaries
+        run: |
+          npm run build:dict
+          npm run build:dict:ja
+
       - name: Decode Android keystore (release only)
         if: steps.build.outputs.type == 'release'
         env:

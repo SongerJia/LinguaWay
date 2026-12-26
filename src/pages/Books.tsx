@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useCachedLiveQuery } from "@/lib/live";
 import { WordsTabs } from "@/components/WordsTabs";
 import { Button, Card, LoadingBlock, PageHeader, Segmented } from "@/components/ui";
+import { DictMissingNote } from "@/components/DictMissingNote";
 import { PixelIcon } from "@/components/PixelIcon";
 import { Bubbles } from "@/components/paper-ui";
 
@@ -179,6 +180,7 @@ export function BooksPage() {
         title="词书"
         desc={`当前目标：${targetMeta.name} · 生词本里的词总是先背；生词背完了就从匹配词书里补新词，按遗忘曲线自动复习。`}
       />
+      <DictMissingNote className="mb-4" />
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <Card

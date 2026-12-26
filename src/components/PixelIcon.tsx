@@ -65,7 +65,10 @@ const ICONS = {
 export type PixelName = keyof typeof ICONS;
 
 /** 各题型的图标 */
-export const KIND_PIXELS: Record<"listening" | "cloze" | "banked" | "matching" | "reading" | "order" | "translation" | "writing", PixelName> = {
+export const KIND_PIXELS: Record<
+  "listening" | "cloze" | "banked" | "matching" | "reading" | "order" | "translation" | "writing" | "moji" | "bunpo" | "dokkai" | "choukai",
+  PixelName
+> = {
   listening: "headphones",
   cloze: "puzzle",
   banked: "blanks",
@@ -74,6 +77,10 @@ export const KIND_PIXELS: Record<"listening" | "cloze" | "banked" | "matching" |
   order: "order",
   translation: "translate",
   writing: "pen",
+  moji: "blanks",
+  bunpo: "order",
+  dokkai: "book",
+  choukai: "headphones",
 };
 
 /** 一个品牌图标；size 是边长（像素），accent 换套色（默认按图标语义），strokeWidth 已不用（统一 1.75） */

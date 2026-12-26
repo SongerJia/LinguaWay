@@ -1,6 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "CETPath",
+  "productName": "语之道",
+  "mainBinaryName": "yuzhidao",
   "version": "0.2.1",
   "identifier": "com.songerjia.cetpath",
   "build": {
@@ -23,12 +24,17 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data: https: http:; connect-src 'self' ipc: http://ipc.localhost http://tauri.localhost https: http: tauri: asset: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'",
+      "devCsp": null
     }
   },
   "bundle": {
     "active": true,
     "targets": ["msi", "nsis"],
+    "publisher": "语之道",
+    "shortDescription": "语之道：英语 · 日语本地学习工作台",
+    "longDescription": "语之道（CETPath fork）是开源的本地多语言学习工作台：英语（四六级 / 考研 / 雅思）与日语（JLPT N5–N1）各自独立保存学习记录与词典，支持导入个人合法持有的本地 PDF 研习、AI 助教与语境记忆背词。",
+    "copyright": "Copyright © 2026 语之道 contributors. 软件源代码 MIT 协议；词典数据另有各自的开源协议（见应用内「关于」）。",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

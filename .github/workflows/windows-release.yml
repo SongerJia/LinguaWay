@@ -50,6 +50,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Download dictionary sources (ECDICT + Tomoshi)
         shell: pwsh
         run: |
@@ -64,6 +67,10 @@ jobs:
 
       - name: Build Windows bundles (Tauri)
         run: npx tauri build
+
+      # Rust 侧本地资料库（导入/路径校验）的单测：放在 tauri build 之后，dist/ 已生成，codegen 能拿到 frontendDist
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
 
       - name: Upload installers to release
         shell: pwsh
