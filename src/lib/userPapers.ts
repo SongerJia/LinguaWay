@@ -172,6 +172,15 @@ export async function importPaperPaths(paths: string[]): Promise<ImportSummary> 
   return invoke<ImportSummary>("import_user_papers", { paths });
 }
 
+/** 从 <input type="file"> 选中的文件导入（Android / 无文件对话框场景） */
+export async function importPaperFiles(files: File[]): Promise<ImportSummary> {
+  if (!IS_TAURI) return { imported: [], errors: ["只在安装版可用"], notes: [] };
+  const payload = await Promise.all(
+    files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })),
+  );
+  return invoke<ImportSummary>("import_user_paper_files", { files: payload });
+}
+
 /** 删掉资料库里自己导入的一套试卷（内置的删不到） */
 export async function removeUserPaper(id: string): Promise<void> {
   if (!IS_TAURI) return;

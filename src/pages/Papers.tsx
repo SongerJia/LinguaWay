@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import { FileText } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
 import { EXAMS, invalidatePaperIndex, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
 import { IS_DESKTOP, IS_TAURI } from "@/lib/runtime";
-import { importPaperPaths, pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
+import { importPaperFiles, importPaperPaths, pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
 import { pct, useAttemptItems, usePaperIndex } from "@/lib/insights";
@@ -73,32 +73,57 @@ function PaperCard({ paper, attempt }: { paper: PaperIndexItem; attempt?: Attemp
 function ImportLocalPapers() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const show = (s: Awaited<ReturnType<typeof pickPapersFromDisk>>) => {
+    if (!s) return;
+    const parts: string[] = [];
+    if (s.imported.length) parts.push(`已导入 ${s.imported.length} 套：${s.imported.map((p) => p.title).join("、")}`);
+    if (s.errors.length) parts.push(`未导入：${s.errors.join("；")}`);
+    if (s.notes?.length) parts.push(s.notes.join("；"));
+    setMsg(parts.join("。") || "没有变化");
+    if (s.imported.length) {
+      invalidatePaperIndex();
+      window.setTimeout(() => window.location.reload(), 1200);
+    }
+  };
   const run = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      const s = await pickPapersFromDisk();
-      if (!s) return; // 取消选择
-      const parts: string[] = [];
-      if (s.imported.length) parts.push(`已导入 ${s.imported.length} 套：${s.imported.map((p) => p.title).join("、")}`);
-      if (s.errors.length) parts.push(`未导入：${s.errors.join("；")}`);
-      if (s.notes?.length) parts.push(s.notes.join("；"));
-      setMsg(parts.join("。") || "没有变化");
-      if (s.imported.length) {
-        invalidatePaperIndex();
-        window.setTimeout(() => window.location.reload(), 1200);
-      }
+      show(await pickPapersFromDisk());
     } catch (e) {
       setMsg(`导入出错：${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
+  const runFiles = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      show(await importPaperFiles(files));
+    } catch (err) {
+      setMsg(`导入出错：${(err as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" className="pill" onClick={() => void run()} disabled={busy}>
-        {busy ? "导入中…" : "导入本地试卷"}
-      </button>
+      {IS_DESKTOP() && (
+        <button type="button" className="pill" onClick={() => void run()} disabled={busy}>
+          {busy ? "导入中…" : "导入本地试卷"}
+        </button>
+      )}
+      {IS_TAURI && !IS_DESKTOP() && (
+        <>
+          <input ref={fileRef} type="file" multiple accept=".json,.pdf" className="hidden" onChange={(e) => void runFiles(e)} />
+          <button type="button" className="pill" onClick={() => fileRef.current?.click()} disabled={busy}>从本机选文件</button>
+        </>
+      )}
       {msg && <span className="max-w-80 text-[12px] leading-4 text-[var(--ink-500)]">{msg}</span>}
     </span>
   );
@@ -231,7 +256,7 @@ export function PapersPage() {
         actions={
           !ieltsMode && (all.length > 0 || IS_TAURI) ? (
             <div className="flex flex-wrap items-center gap-2">
-              {IS_DESKTOP && <ImportLocalPapers />}
+              {IS_TAURI && <ImportLocalPapers />}
               {all.length > 0 && (
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="按状态筛选">
                   {FILTERS.map(({ value, label }) => (
@@ -274,7 +299,7 @@ export function PapersPage() {
             <EmptyState
               icon={<FileText className="size-[22px]" />}
               title={`还没有收录${examName}`}
-              desc={IS_DESKTOP ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 试卷文件）；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
+              desc={IS_DESKTOP() ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 试卷文件）；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
             />
           )}
           {all.length > 0 && papers.length === 0 && <p className="py-12 text-center text-[14px] text-[var(--ink-500)]">没有符合条件的试卷</p>}

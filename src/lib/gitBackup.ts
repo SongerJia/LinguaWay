@@ -4,6 +4,7 @@ import { decryptBackup, encryptBackup, isEncryptedBackup } from "./backupCrypto"
 import { getActiveLang } from "./lang";
 import { IS_DESKTOP } from "./runtime";
 import { getSettings } from "./settings";
+import { downloadText } from "./utils";
 
 /**
  * Git 云备份（仅安装版 / Tauri）：把当前语言的学习数据快照推到用户自己的 Git 仓库。
@@ -48,7 +49,7 @@ export interface GitLast {
 
 export type SyncOutcome = { ok: true; unchanged: boolean; commit: string } | { ok: false; message: string };
 
-export const canGitBackup = () => IS_DESKTOP;
+export const canGitBackup = () => IS_DESKTOP();
 
 const langKey = (k: string) => `yz-git-backup:${getActiveLang()}:${k}`;
 
@@ -78,7 +79,7 @@ async function fingerprint(): Promise<{ clean: string; hash: string }> {
 }
 
 export async function gitBackupView(): Promise<GitView | null> {
-  if (!IS_DESKTOP) return null;
+  if (!IS_DESKTOP()) return null;
   try {
     return await invoke<GitView>("git_backup_config");
   } catch {
@@ -139,7 +140,7 @@ function emit() {
  * @param force true = 不看“有没有改动”，直接走一遍（Rust 侧内容树相同会自动返回 unchanged）
  */
 export async function syncGitBackup(force = false): Promise<SyncOutcome> {
-  if (!IS_DESKTOP) return { ok: false, message: "Git 云备份只在安装版可用" };
+  if (!IS_DESKTOP()) return { ok: false, message: "Git 云备份只在安装版可用" };
   const view = await gitBackupView();
   if (!view?.configured) return { ok: false, message: "还没有配置 Git 备份（仓库地址 / 用户名）" };
   if (!view.hasToken) return { ok: false, message: "还没有填写访问令牌" };
@@ -182,7 +183,7 @@ export async function syncGitBackup(force = false): Promise<SyncOutcome> {
 
 /** 远端有哪些设备的快照（最近的在最前） */
 export async function listGitSnapshots(): Promise<GitSnapshot[]> {
-  if (!IS_DESKTOP) return [];
+  if (!IS_DESKTOP()) return [];
   return invoke<GitSnapshot[]>("git_backup_list");
 }
 
@@ -213,8 +214,9 @@ export async function restoreGitSnapshot(snap: GitSnapshot, passphrase?: string)
   } else {
     json = JSON.parse(text);
   }
+  // 恢复前把当前库下载成文件留底（不挤占 localStorage 配额，与本地文件夹同步一致）
   try {
-    localStorage.setItem("yz-pre-restore-backup", JSON.stringify(await exportBackup()));
+    downloadText(JSON.stringify(await exportBackup(), null, 2), `LinguaWay-pre-restore-${Date.now()}.json`);
   } catch {
     /* 留底失败不影响恢复 */
   }
@@ -222,15 +224,6 @@ export async function restoreGitSnapshot(snap: GitSnapshot, passphrase?: string)
   localStorage.removeItem(langKey("hash")); // 恢复出来的数据算“有改动”，下次同步会把它推上去
   emit();
   return { restored: true };
-}
-
-/** 恢复前留底的那份（设置页可提示 / 下载） */
-export function preRestoreBackup(): string | null {
-  try {
-    return localStorage.getItem("yz-pre-restore-backup");
-  } catch {
-    return null;
-  }
 }
 
 /** 订阅同步状态变化（返回取消函数） */

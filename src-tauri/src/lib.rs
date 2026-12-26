@@ -384,6 +384,50 @@ fn import_user_papers(app: AppHandle, paths: Vec<String>) -> Result<ImportSummar
     Ok(summary)
 }
 
+/// 从前端 <input type="file"> 传来的文件内容导入（移动端 / 无文件对话框场景）。
+/// 先落到临时目录，再走与磁盘路径完全相同的 import_one 校验；无论成功失败都清理临时目录。
+#[derive(serde::Deserialize)]
+struct UploadedFile {
+    name: String,
+    data: Vec<u8>,
+}
+
+#[tauri::command]
+fn import_user_paper_files(app: AppHandle, files: Vec<UploadedFile>) -> Result<ImportSummary, String> {
+    let root = papers_dir(&app)?;
+    let mut summary = ImportSummary::default();
+    if files.is_empty() {
+        summary.errors.push("没有选择文件".into());
+        return Ok(summary);
+    }
+    let tmp = app_data(&app)?.join(format!("_import_tmp_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).map_err(|e| format!("建临时导入目录失败：{e}"))?;
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for f in files {
+        let name = Path::new(&f.name)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_string();
+        if name.is_empty() || name.starts_with('.') {
+            summary.errors.push(format!("文件名不合法：{}", f.name));
+            continue;
+        }
+        let p = tmp.join(&name);
+        if fs::write(&p, &f.data).is_err() {
+            summary.errors.push(format!("写入临时文件失败：{name}"));
+            continue;
+        }
+        paths.push(p);
+    }
+    for p in &paths {
+        import_one(p, &root, &mut summary);
+    }
+    let _ = fs::remove_dir_all(&tmp);
+    Ok(summary)
+}
+
 /// 删掉用户自己导入的一套试卷（JSON + 它引用的卷面文件）。内置试卷删不到（只动资料库目录）
 #[tauri::command]
 fn remove_user_paper(app: AppHandle, id: String) -> Result<(), String> {
@@ -506,6 +550,7 @@ pub fn run() {
             read_user_asset,
             list_user_papers,
             import_user_papers,
+            import_user_paper_files,
             remove_user_paper,
             #[cfg(desktop)]
             git_backup::git_backup_config,

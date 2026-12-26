@@ -128,16 +128,29 @@ fn view_of(cfg: Option<GitCfg>) -> GitConfigView {
     }
 }
 
+/// 只允许 HTTPS（个人访问令牌不会明文传输）；file:// 方便本机与单测用本地裸仓库当远端
 fn valid_remote(remote: &str) -> bool {
     let r = remote.trim();
-    (r.starts_with("https://") || r.starts_with("http://") || r.starts_with("file://")) && r.len() > 10
+    (r.starts_with("https://") || r.starts_with("file://")) && r.len() > 10
+}
+
+/// 取出 URL 主机名（去 userinfo 与端口），用于校验凭据回调的目标主机
+fn remote_host(url: &str) -> Option<String> {
+    let rest = url.trim().strip_prefix("https://")?;
+    let authority = rest.split('/').next()?;
+    let host = authority.rsplit('@').next()?.split(':').next()?;
+    if host.is_empty() { None } else { Some(host.to_ascii_lowercase()) }
 }
 
 // ---------- git 底层 ----------
 
-fn callbacks<'a>(username: &'a str, token: &'a str) -> RemoteCallbacks<'a> {
+fn callbacks<'a>(username: &'a str, token: &'a str, expected_host: &'a str) -> RemoteCallbacks<'a> {
     let mut cb = RemoteCallbacks::new();
-    cb.credentials(move |_url, _from_url, allowed| {
+    cb.credentials(move |url, _from_url, allowed| {
+        // 只把令牌交给用户配置的那个主机；远端重定向到别的主机时直接拒绝，避免令牌泄露
+        if remote_host(url).as_deref().unwrap_or("") != expected_host {
+            return Err(git2::Error::from_str("远端主机与配置不一致，已拒绝发送凭据"));
+        }
         if allowed.contains(CredentialType::USER_PASS_PLAINTEXT) {
             Cred::userpass_plaintext(username, token)
         } else if allowed.contains(CredentialType::USERNAME) {
@@ -175,8 +188,9 @@ fn open_repo(repo_dir: &Path, cfg: &GitCfg) -> Result<Repository, String> {
 /// fetch 远端分支，返回远端最新提交（远端还没有这个分支时返回 None）
 fn fetch_remote_tip(repo: &Repository, cfg: &GitCfg, token: &str) -> Result<Option<Oid>, String> {
     let mut remote = repo.find_remote("origin").map_err(|e| format!("找不到 origin：{e}"))?;
+    let host = remote_host(&cfg.remote).unwrap_or_default();
     let mut fo = FetchOptions::new();
-    fo.remote_callbacks(callbacks(&cfg.username, token));
+    fo.remote_callbacks(callbacks(&cfg.username, token, &host));
     let res = remote.fetch(&[cfg.branch.as_str()], Some(&mut fo), None);
     if let Err(e) = res {
         let msg = e.message().to_lowercase();
@@ -259,8 +273,9 @@ fn sync_core(repo_dir: &Path, cfg: &GitCfg, token: &str, files: &[(String, Vec<u
             .map_err(|e| format!("提交失败：{e}"))?;
 
         let mut remote = repo.find_remote("origin").map_err(|e| format!("找不到 origin：{e}"))?;
+        let host = remote_host(&cfg.remote).unwrap_or_default();
         let mut po = PushOptions::new();
-        po.remote_callbacks(callbacks(&cfg.username, token));
+        po.remote_callbacks(callbacks(&cfg.username, token, &host));
         let refspec = format!("{branch_ref}:{branch_ref}");
         match remote.push(&[refspec.as_str()], Some(&mut po)) {
             Ok(()) => return Ok(SyncResult { commit: short(new_oid), unchanged: false }),
@@ -354,7 +369,7 @@ pub fn git_backup_set_config(
     let branch = if branch.trim().is_empty() { "main".to_string() } else { branch.trim().to_string() };
     let username = username.trim().to_string();
     if !valid_remote(&remote) {
-        return Err("仓库地址要以 https:// 开头（也可以是 http:// 或 file://）".into());
+        return Err("仓库地址要以 https:// 开头（也可以是 file:// 本地仓库；不允许 http:// 明文传令牌）".into());
     }
     if username.is_empty() {
         return Err("请填写用户名（GitHub 可以用你的 GitHub 用户名）".into());
@@ -529,8 +544,12 @@ mod tests {
         assert!(fetch_remote_tip(&repo, &cfg, "t").unwrap().is_none());
         assert!(valid_remote("https://github.com/me/linguaway-backup.git"));
         assert!(valid_remote("file:///C:/x/y.git"));
+        assert!(!valid_remote("http://github.com/me/x.git"));
         assert!(!valid_remote("git@github.com:me/x.git"));
         assert!(!valid_remote("https://"));
+        assert_eq!(remote_host("https://token@github.com/me/x.git").as_deref(), Some("github.com"));
+        assert_eq!(remote_host("https://GITHUB.COM:443/me/x.git").as_deref(), Some("github.com"));
+        assert_eq!(remote_host("file:///C:/x/y.git"), None);
         let _ = fs::remove_dir_all(&d);
     }
 }

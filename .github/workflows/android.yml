@@ -124,6 +124,9 @@ jobs:
             echo "storeFile=$RUNNER_TEMP/keystore.jks"
           } > src-tauri/gen/android/keystore.properties
 
+      - name: Sync Android version
+        run: python -I scripts/sync_android_version.py
+
       - name: Build debug APK
         if: steps.build.outputs.type == 'debug'
         run: npx tauri android build --apk --debug --target aarch64

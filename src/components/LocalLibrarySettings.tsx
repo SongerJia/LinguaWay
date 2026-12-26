@@ -87,7 +87,7 @@ export function LocalLibrarySettings() {
           </div>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-2">
-          {IS_DESKTOP && (
+          {IS_DESKTOP() && (
             <button type="button" className="pill" disabled={busy !== ""} onClick={() => void choose()}>
               {busy === "choose" ? "选择中…" : "选择文件夹…"}
             </button>
@@ -95,7 +95,7 @@ export function LocalLibrarySettings() {
           <button type="button" className="pill" disabled={busy !== "" || !info?.custom} onClick={() => void reset()}>
             {busy === "reset" ? "恢复中…" : "恢复默认"}
           </button>
-          {IS_DESKTOP && (
+          {IS_DESKTOP() && (
             <button type="button" className="pill" disabled={busy !== ""} onClick={() => void open()}>
               打开目录
             </button>

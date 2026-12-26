@@ -26,7 +26,7 @@ function friendly(e: unknown): string {
 export function UpdaterCheck() {
   const [state, setState] = useState<State>({ phase: "idle" });
   const updRef = useRef<Update | null>(null);
-  if (!IS_DESKTOP) return null;
+  if (!IS_DESKTOP()) return null;
 
   const busy = state.phase === "checking" || state.phase === "downloading";
 

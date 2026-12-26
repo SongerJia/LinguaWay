@@ -21,7 +21,7 @@ import { loadMe } from "./lib/auth";
 import { HomePage } from "./pages/Home";
 import { IS_PREVIEW, installOwnModel, installPreview } from "./lib/preview";
 import { NotFoundPage } from "./pages/NotFound";
-import { IS_TAURI } from "./lib/runtime";
+import { IS_TAURI, initPlatform } from "./lib/runtime";
 import { installLocalPapers } from "./lib/userPapers";
 import { GitBackupGuard } from "./components/GitBackupGuard";
 import { FolderSyncGuard } from "./components/FolderSyncGuard";
@@ -194,7 +194,7 @@ function PreviewNotice() {
   return (
     <div role="status" className="no-print fixed inset-x-0 top-0 z-[100] flex h-8 items-center justify-center gap-2 overflow-hidden bg-white/92 px-3 text-center text-[12.5px] whitespace-nowrap text-[var(--ink-700)] shadow-[inset_0_-1px_0_var(--line)] backdrop-blur-md">
       <span className="rounded-full bg-[var(--blue-tint)] px-2 py-px text-[11px] leading-4 font-semibold text-[var(--blue)] ring-1 ring-[var(--blue-line)]/60">预览版</span>
-      <span className="hidden md:inline text-[var(--ink-500)]">{activeProfile().code === "ja" ? "含 JLPT 日语能力考真题（听力原声），AI 助教可在" : "含 21 套四六级与考研真题（2 套带听力），AI 助教可在"}</span>
+      <span className="hidden md:inline text-[var(--ink-500)]">{activeProfile().code === "ja" ? "支持 JLPT 日语学习与本地卷面导入，AI 助教可在" : "支持英语与日语本地学习、卷面导入与点词查义，AI 助教可在"}</span>
       <a href="/settings#agent" className="font-medium text-[var(--blue)] underline-offset-2 hover:underline">
         设置里接入自己的模型
       </a>
@@ -215,7 +215,7 @@ const render = () =>
       </IconContext.Provider>
     </StrictMode>,
   );
-const start = () => Promise.race([primeAppData(), new Promise((r) => setTimeout(r, 600))]).then(render, render);
+const start = () => initPlatform().then(() => Promise.race([primeAppData(), new Promise((r) => setTimeout(r, 600))])).then(render, render);
 // 站点换成 https：http 页先把本地数据搬过去再跳走；内存库时读不到真数据，不搬也不跳
 if (memoryDb) void start();
 else

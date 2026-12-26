@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { Link } from "react-router";
 import * as G from "@/grasso";
 import { db, dayKey } from "@/lib/db";
 import { isMastered, State } from "@/lib/learning";
@@ -139,12 +140,13 @@ function Tile({ label, value, unit, note, trend }: { label: string; value: strin
 }
 
 /** 一块统计：标题 + 图；说明放在标题的悬停提示里 */
-function Panel({ title, desc, className, children }: { title: string; desc?: string; className?: string; children: ReactNode }) {
+function Panel({ title, desc, className, actions, children }: { title: string; desc?: string; className?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section className={cn("card p-6", className)}>
-      <h2 className="t-h2" title={desc}>
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="t-h2" title={desc}>{title}</h2>
+        {actions}
+      </div>
       <div className="mt-5">{children}</div>
     </section>
   );
@@ -263,7 +265,18 @@ export function StatsPage() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
         {!ieltsMode && (
-          <Panel title={kindTotal ? `各题型正确率 · 平均 ${avg}%` : "各题型正确率"} desc="整套和专项都算；蓝色竖线是平均" className="lg:col-span-2">
+          <Panel
+            title={kindTotal ? `各题型正确率 · 平均 ${avg}%` : "各题型正确率"}
+            desc="整套和专项都算；蓝色竖线是平均"
+            className="lg:col-span-2"
+            actions={
+              weakest && kindRows.length > 1 ? (
+                <Link to={`/practice?kind=${weakest.kind}`} className="pill pill-on text-[12px]">
+                  练最弱科 · {kindLabel(weakest.kind, targetExam)}
+                </Link>
+              ) : null
+            }
+          >
             {kindRows.length ? (
               <div className="space-y-1">
                 {kindRows.map((k) => {

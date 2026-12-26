@@ -4,17 +4,17 @@
 
 # LinguaWay
 
-**专注本地文档深度研习，把生词放回语境记牢。**
+**英语与日语的本地学习工作台：把生词放回语境记牢。**
 
-开源的 **纯前端多语言学习与语境记忆工作台**：首个版本支持**英语**（四六级 / 考研 / 雅思备考）与**日语**（JLPT N5-N1），两种语言各自独立保存学习记录与词典。<br>
-支持导入**个人合法持有的本地 PDF 与练习材料**进行手写批注、点词查义与整句翻译；配备 **2.5D 可视化 AI 助教**拆解长难句与做题逻辑；<br>
-用 **语境释义置顶闪卡 + 瞬猜词尺 + 三维词根记忆树** 高效攻克核心考纲词汇。
+开源的本地优先多语言学习软件，支持**英语**（四六级 / 考研 / 雅思 / 托福）与**日语**（JLPT N5–N1），两种语言各自独立保存学习记录、词典与备考目标。<br>
+可导入**个人合法持有的本地 PDF 与练习材料**进行手写批注、点词查义与整句翻译；配备 **2.5D 可视化 AI 助教**拆解长难句与做题逻辑；<br>
+用 **语境释义置顶闪卡 + 瞬猜词尺 + 词根记忆树** 高效攻克核心考纲词汇，并提供 **Windows 安装版** 与 **Android APK**。
 
-<sub>注：本项目仅提供开源学习软件工具，<b>不内置、不提供任何受版权保护的真题试卷、题库或音频资料</b>；可在「设置 → Agent 模型」填入自己的 OpenAI 兼容 API Key 调用大模型（密钥仅存本机浏览器）。</sub>
+<sub>注：本项目仅提供开源学习软件工具，<b>不内置、不提供任何受版权保护的真题试卷、题库或音频资料</b>；可在「设置 → Agent 模型」填入自己的 OpenAI 兼容 API Key 调用大模型（密钥仅存本机）。</sub>
 
-[GitHub 仓库](https://github.com/SongerJia/LinguaWay) · [版权声明](#版权与免责声明) · [核心亮点](#核心亮点) · [功能详解](#功能详解) · [技术架构](#技术架构) · [快速开始](#快速开始) · [本地数据构建](#本地数据构建与自有资料导入) · [常见问题](#常见问题)
+[GitHub 仓库](https://github.com/SongerJia/LinguaWay) · [平台与安装](#平台与安装) · [核心亮点](#核心亮点) · [功能详解](#功能详解) · [技术架构](#技术架构) · [快速开始](#快速开始) · [发版](#发版-github-actions推-tag-触发) · [常见问题](#常见问题)
 
-[![AI Agent](https://img.shields.io/badge/AI_可视化助教-OpenAI_Compatible-10B981)](#1-上下文感知--25d-可视化-ai-助教) [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev) [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com) [![PWA](https://img.shields.io/badge/PWA-本地优先-5A0FC8?logo=pwa&logoColor=white)](https://vite-pwa-org.netlify.app) [![FSRS](https://img.shields.io/badge/间隔重复-FSRS_v4-F08A24)](https://github.com/open-spaced-repetition/ts-fsrs) [![PDF.js](https://img.shields.io/badge/文档引擎-PDF.js_+_双栏机考器-E44D26?logo=mozilla&logoColor=white)](https://mozilla.github.io/pdf.js/) [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE) [![LINUX DO](https://img.shields.io/badge/LINUX_DO-社区-1a1a1a)](https://linux.do)
+[![AI 助教](https://img.shields.io/badge/AI_可视化助教-OpenAI_Compatible-10B981)](#1-上下文感知--25d-可视化-ai-助教) [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev) [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app) [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com) [![FSRS](https://img.shields.io/badge/间隔重复-FSRS_v4-F08A24)](https://github.com/open-spaced-repetition/ts-fsrs) [![PDF.js](https://img.shields.io/badge/文档引擎-PDF.js_E44D26?logo=mozilla&logoColor=white)](https://mozilla.github.io/pdf.js/) [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 </div>
 
@@ -22,13 +22,23 @@
 
 > [!IMPORTANT]
 > **版权与免责声明（纯工具软件 · 不提供任何版权资料）**
-> 1. 本仓库（`LinguaWay`）**仅开源纯前端英语学习工具、PDF 本地批注渲染引擎与词汇记忆算法源代码**（MIT License）。
+> 1. 本仓库（`LinguaWay`）**仅开源本地学习工具软件、PDF 本地批注渲染引擎与词汇记忆算法源代码**（MIT License）。
 > 2. **本项目及作者明确不提供、不内置、不托管、也不通过任何形式（含仓库、Release、网盘或外链）分发任何受版权保护的考试真题原卷、商业出版物题库（如剑桥雅思系列等）、官方听力录音或第三方机构解析资料。**
 > 3. 文中截图仅用于演示软件界面交互与排版渲染能力。学习者如需使用试卷研习、双栏模考或精听功能，须在本机自行导入**个人通过合法渠道购买或获取的学习文档**，所有导入文件与学习记录仅保存在用户本机。
 
 <p align="center">
   <img src="docs/images/promo-hero.webp" alt="LinguaWay：本地 PDF 长难句高亮 + 2.5D 树状语法结构拆解 + 语境常见释义置顶闪卡" width="100%">
 </p>
+
+## 平台与安装
+
+| 平台 | 形态 | 说明 |
+| --- | --- | --- |
+| 浏览器 / 平板 | 本地优先 PWA | 离线可用，IndexedDB 存学习数据；平板上可「添加到主屏幕」 |
+| Windows | Tauri 2 安装版（NSIS / MSI） | 单实例、窗口状态记忆、自动更新；支持自选本地资料库目录、拖拽导入、桌面 Git 云备份 |
+| Android | Tauri 2 APK | 使用应用私有目录；通过「本地文件夹同步」配合手机上的外部 Git 同步软件实现多端同步 |
+
+> 桌面安装版与浏览器 PWA 的本地数据分开保存；从旧版升级时会自动迁移原有 `com.songerjia.cetpath` 应用数据。详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
 
 ## 核心亮点
 
@@ -37,19 +47,19 @@
 <td width="33%" valign="top">
 
 **🤖 上下文感知 · 2.5D 可视化助教**<br>
-免来回复制粘贴，直接结合当前打开的本地文档上下文解答疑问。点词或选短语后可无缝追问；回答内直接渲染**破题推导图、2.5D 语法结构树、篇章脉络图与主观题红笔精修**。
+免来回复制粘贴，直接结合当前打开的本地文档上下文解答疑问。点词或选短语后可无缝追问；回答内直接渲染**破题推导图、2.5D 语法结构树、篇章脉络图与主观题红笔精修**。按英语 / 日语分派不同的学科提示词（JLPT 文字・語彙 / 文法 / 読解 / 聴解）。
 
 </td>
 <td width="33%" valign="top">
 
 **📄 本地 PDF 研习 + 双栏机考引擎**<br>
-支持在本地导入个人合法持有的 PDF 学习试卷与结构化题包（支持整行无缝色带高亮、跨页长句自动拼接、点词查释义与整句翻译、压感防误触手写），以及左右分栏计时练习界面（**不提供任何版权题库资料**）。
+支持导入个人合法持有的 PDF 学习试卷与结构化题包（整行无缝色带高亮、跨页长句自动拼接、点词查义与整句翻译、压感防误触手写），以及左右分栏计时练习界面（**不提供任何版权题库资料**）。英语与日语卷面均支持词级坐标与点词查词，日语还带去活用形还原。
 
 </td>
 <td width="33%" valign="top">
 
 **🧠 语境常见义置顶 + 瞬猜词尺 + 记忆树**<br>
-基于开源词典与个人阅读语境记录，看词优先展示你在句子里查过的**本句语境义**与常见核心释义，折叠生僻杂项，配合瞬猜词尺极速过筛。
+基于开源词典与个人阅读语境记录，看词优先展示你在句子里查过的**本句语境义**与常见核心释义，折叠生僻杂项，配合瞬猜词尺极速过筛。日语支持去活用形查词、假名读音拼写判定与 JLPT N5–N1 词表。
 
 </td>
 </tr>
@@ -63,13 +73,13 @@
 <td valign="top">
 
 **🎯 题型分项练习 + 错题双次销号**<br>
-支持按听力、选词、阅读、翻译或写作进行分项计时训练；错题自动归入本机错题本，必须**连续两次重做答对**才自动销号移出，杜绝蒙对即过。
+英语按听力 / 选词 / 阅读 / 翻译 / 写作、日语按 JLPT 四科单独抽取训练，支持即时核对与限时自测；错题自动归入本机错题本，**连续两次重做答对**才自动销号移出。
 
 </td>
 <td valign="top">
 
-**📴 本地优先 · 平板横屏离线 PWA**<br>
-作答、压感笔迹、FSRS 记忆卡片与 AI 学习档案均存于本机 `IndexedDB`；专为 iPad / 安卓平板横屏手写优化，安装 PWA 后离线可用，支持本地备份导入导出。
+**📴 本地优先 · 桌面 / 安卓 / PWA**<br>
+作答、压感笔迹、FSRS 记忆卡片与 AI 学习档案均存于本机 IndexedDB；支持本地备份导入导出、桌面 Git 云备份（退出提醒 + 10 分钟自动同步）与本地文件夹同步（移动端配合外部 Git 软件）。
 
 </td>
 </tr>
@@ -81,7 +91,7 @@
 
 ```mermaid
 flowchart LR
-  A["设定个人学习目标<br/>(四六级/考研/雅思/托福)"] --> B["导入自有合法学习文档<br/>手写批注 / 点词查义 / 整句翻译"]
+  A["设定个人学习目标<br/>(四六级/考研/雅思/托福/JLPT N5–N1)"] --> B["导入自有合法学习文档<br/>手写批注 / 点词查义 / 整句翻译"]
   B --> C["计时练习与自测<br/>挖空精听 & 口语录音"]
   C --> D["2.5D 可视化 AI 助教<br/>语法树 / 推导流 / 红笔精修"]
   D --> E["错题双次销号 &<br/>原句语境义入库"]
@@ -91,7 +101,7 @@ flowchart LR
 
 - **语境释义与常见核心义置顶**：告别动辄十几个生僻义项的词典轰炸——阅读查词记下的**本句语境释义**与高频常见义始终排在最前，词典冷僻义项默认折叠不打扰。
 - **AI 结合完整上下文讲解**：从文档点词或框选句子发起提问后，AI 助教可结合当前页面上下文拆解语法主干、梳理段落脉络或批改译文作文。
-- **纯粹认读结合词根与 FSRS 曲线**：看英文单词与例句直接想意思（支持词根/短语渐进提示及拼写、听写模式），配合「瞬猜词尺」遮条自检与 [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) 间隔重复调度高效滚熟。
+- **纯粹认读结合词根与 FSRS 曲线**：看单词与例句直接想意思（支持词根/短语渐进提示及拼写、听写模式），配合「瞬猜词尺」遮条自检与 [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) 间隔重复调度高效滚熟。
 
 ---
 
@@ -106,6 +116,7 @@ flowchart LR
 1. **逻辑破题推导图**：按「① 题眼锁定 → ② 原文证据定位 → ③ 转折/同义改写推导链 → 选项正误分流」可视化拆解阅读理解逻辑；
 2. **主观题红笔精修**：对英文写作与翻译给出分档评估、四维诊断、红笔逐句修改原因及升格示范，支持亮点表达一键收入生词本；
 3. **单句/单词精准聚焦与跨轮追问**：点击「问这句」或「问这个词」首轮严格聚焦当前词句解析，后续追问可无缝衔接整篇上下文。
+4. **按语言分派提示词**：日语按 JLPT 四科（文字・語彙 / 文法 / 読解 / 聴解）给出对应的解法与文法讲解，并内置各级别快捷示例。
 
 <img src="docs/images/promo-agent-memory.webp" alt="阅读篇章三层逻辑脉络图、长期学习者档案与生词卡片" width="100%">
 
@@ -124,17 +135,17 @@ flowchart LR
 
 <img src="docs/images/promo-exam.webp" alt="本地 PDF 卷面点词：整行无缝色带高亮、核心释义与整句翻译" width="100%">
 
-- **本地词级对齐与整行无缝高亮**：内置本地脚本支持对个人导入的 PDF 文档提取词级坐标、修复断词与**跨页长句自动拼接**，整句高亮呈现平滑纸书色带。
-- **语境释义 + 整句翻译**：点击任意单词自动还原词形并识别上下文常见短语搭配，置顶显示常见释义，支持对照查看整句中文译文。
-- **防误触压感手写**：手指滑动翻页，触控笔压感落墨（支持荧光笔、下划线、便签、套索移动与多级撤销），生词本词汇在后续文档中自动划线提示。
+- **本地词级对齐与整行无缝高亮**：内置本地脚本支持对个人导入的 PDF 文档提取词级坐标、修复断词与**跨页长句自动拼接**，整句高亮呈现平滑纸书色带；英语走空格切词，日语走 `Intl.Segmenter` + 词典感知合并（词框与前端点词分词一致）。
+- **语境释义 + 整句翻译**：点击任意单词自动还原词形（日语支持去活用与表面形回指）并识别上下文常见短语搭配，置顶显示常见释义，支持对照查看整句中文译文。
+- **防误触压感手写**：手指滑动翻页，触控笔压感落墨（支持荧光笔、下划线、便签、套索移动与多级撤销），生词本词汇在后续文档中自动划线提示（日语同样识别活用形）。
 - **双模式自测计时**：支持「练习即判」与「倒计时自测」两种本地作答模式。
 
 ---
 
-### 3. 双栏分屏练习器、五大开源词书与口语自测台
+### 3. 双栏分屏练习器、开源词书与口语自测台
 
 - **左右双栏阅读/听力练习界面**：针对长篇阅读与听力填空场景提供可拖拽左右分栏界面，支持顶部计时、段落高亮笔记与交卷后核对答案模式（需用户在本地自行导入结构化练习 JSON，**本项目不内置任何版权题库**）。
-- **基于开源词典构建五大考纲词表**：基于开源 [ECDICT](https://github.com/skywind3000/ECDICT) 词频标签生成**四级、六级、考研、雅思与托福**核心词表，按词频分段规划每日学习量。
+- **基于开源词典构建词表**：英语基于 [ECDICT](https://github.com/skywind3000/ECDICT) 生成**四级、六级、考研、雅思、托福**五套核心词表；日语基于 [Tomoshi / JMdict](https://github.com/tomoshi-app/tomoshi-dict-data) 生成 **JLPT N5–N1** 词表，均按词频分段规划每日学习量。
 - **分段倒计时口语录音台**：支持按常见口语问答、朗读与个人陈述流程进行准备倒计时与麦克风录音回放，可配合自定义大模型获取表达升格建议。
 
 ---
@@ -166,9 +177,9 @@ flowchart LR
 1. **语境释义与常见释义置顶**  
    正面呈现 **大字单词 + 语境例句**（支持键盘 `1–3` 秒评、`H` 看词根拆解提示、`V` 发音，另支持拼写与听写模式）；翻开后最上方直接展示你在阅读时记下的**本句语境释义**与常见核心释义，收起生僻词典义项。
 2. **词根公式 + 三维记忆树 + 个人出处回跳**  
-   同屏展示词源拆解公式（OpenEtymology）、同根/短语/易混三维记忆树，以及你在本地文档中收藏该词时的原句出处。
+   同屏展示词源拆解公式（OpenEtymology，英语）、同根/短语/易混三维记忆树，以及你在本地文档中收藏该词时的原句出处。
 3. **2.5D 瞬猜词尺 + FSRS 间隔重复**  
-   像拿半透明词尺遮住词表一样按组快速扫读自检（支持「遮释义 / 遮单词 / 对照」切换，标红不会的词就地展开词根拆解），未过熟词逐轮清零并自动接入 [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) 5 级记忆调度。
+   像拿半透明词尺遮住词表一样按组快速扫读自检（支持「遮释义 / 遮单词 / 对照」切换，标红不会的词就地展开词根拆解），未过熟词逐轮清零并自动接入 [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) 5 级记忆调度。日语拼写模式接受假名读音或汉字写法。
 
 ---
 
@@ -176,7 +187,7 @@ flowchart LR
 
 <img src="docs/images/promo-practice.webp" alt="分项训练与错题双次销号机制" width="100%">
 
-- **题型拆分自测**：从本机已导入练习卷中按题型单独抽取训练，支持即时核对与限时自测，与整卷记录互不干扰。
+- **题型拆分自测**：从本机已导入练习卷中按题型单独抽取训练（英语 8 类 / 日语 JLPT 四科），支持即时核对与限时自测，与整卷记录互不干扰。
 - **错题双次销号机制**：答错题目自动进入本机错题本；支持按题型集中重做，**必须连续两次重做答对**才自动归入「已掌握」。
 
 ---
@@ -185,8 +196,8 @@ flowchart LR
 
 <img src="docs/images/promo-pages.webp" alt="今日学习首页、题库管理、口语训练台、生词本、词书与学习统计看板" width="100%">
 
-- **多备考目标切换**：侧边栏随时切换 **四级 / 六级 / 考研 / 雅思** 目标视图，首页任务、专项筛选与配套词书自动联动。
-- **平板横屏优先**：针对触控笔书写与手势滑动深度调优，安装桌面或平板 PWA 后支持离线使用与本地 JSON/CSV/PDF 备份导出。
+- **多备考目标切换**：侧边栏底部随时切换 **四级 / 六级 / 考研 / 雅思 / JLPT N5–N1** 目标视图，首页任务、专项筛选与配套词书自动联动；学习统计与设置并排放在底部，侧边栏悬停即浮现收起/展开圆钮（或 `Ctrl/Cmd + B`）。
+- **平板横屏优先**：针对触控笔书写与手势滑动深度调优，安装桌面 / 平板 PWA 或 Android APK 后支持离线使用与本地备份导出。
 
 <div align="right"><a href="#readme-top">↑ 回到顶部</a></div>
 
@@ -195,21 +206,28 @@ flowchart LR
 ## 技术架构
 
 ```
-浏览器端 (Local-First PWA)
+前端 (Local-First PWA + Tauri WebView)
 ├── React 19 + TypeScript 5.8 + Vite 6 + Tailwind CSS 4
+├── 语言抽象层 (src/lib/lang.ts)           按 en / ja 分派句键、分词、词形、发音、词典目录、备考目标
+│   ├── 英语：ECDICT 分片 + 变形表 + 词根 / 短语 / 易混词语料
+│   └── 日语：Tomoshi/JMdict 分片 + 表面形回指 + 去活用 (jaInflect.ts) + Intl.Segmenter
 ├── 双模式本地练习渲染引擎
 │   ├── PDF.js 文档引擎    词级坐标映射、整行无缝高亮、跨页长句拼接、压感手写批注 (src/exam/)
 │   └── 双栏机考练习引擎   左右可拖拽分栏阅读/听力/写作计时自测与防剧透核对锁 (src/ielts/)
-├── 词汇记忆与开源词典引擎
-│   ├── 开源词典与常见义库 ECDICT 词典分片 + 考纲词表 + 语境常见释义懒加载 (public/dict/)
-│   ├── 认读闪卡与瞬猜词尺 本句语境义置顶闪卡、拼写/听写强化、2.5D 标记式瞬猜词尺 (src/review/, src/pages/Review.tsx)
-│   └── ts-fsrs + 记忆树   FSRS v4 5 级间隔重复调度 + 词根/短语/易混三维图谱 (src/components/MemoryTree.tsx)
-├── 听说精练引擎           逐句音频切片、关键词挖空听写、WebAudio 波形跟读录音 (src/studio/, src/pages/)
+├── 词汇记忆引擎           本句语境义置顶闪卡、拼写/听写强化、2.5D 瞬猜词尺、FSRS + 记忆树 (src/review/)
+├── 听说精练引擎           逐句音频切片、关键词挖空听写、WebAudio 波形跟读录音 (src/studio/)
 ├── 2.5D 生成式教学 UI     语法脊柱树、逻辑推导图、篇章脉络图、红笔作文精修 (src/exam/AgentVisuals.tsx)
-├── Dexie / IndexedDB      本地优先存储作答、笔迹、生词、错题记录与 AI 学习者档案
-└── Workbox ServiceWorker  外壳预缓存 + 本地资源按需缓存，离线顺畅可用
+├── Dexie / IndexedDB      按语言与账号隔离，本地优先存储作答、笔迹、生词、错题与 AI 学习者档案
+└── Workbox ServiceWorker  外壳预缓存 + 本地资源按需缓存（仅 PWA）
 
-服务端 (可选，仅自建 AI 接口代理与多端个人数据同步需要)
+Tauri 2 壳 (src-tauri/)
+├── Rust 命令               用户资料库（JSON/PDF/音频）、自选目录、拖拽导入、路径安全校验
+├── folder_sync.rs          本地文件夹快照读写（桌面/移动通用，移动端配合外部 Git 软件）
+├── git_backup.rs           桌面专属 Git 云备份（git2 + keyring，退出提醒 + 10 分钟自动同步）
+├── 桌面插件                 single-instance / window-state / dialog / updater / process
+└── 已手机端降级            移动端不编译桌面插件，仅保留 std::fs 文件夹同步
+
+可选服务端 (仅自建 AI 接口代理与多端个人数据同步需要)
 ├── Nginx                  静态托管与 /api/ 反向代理
 └── server/agent_server.py 零第三方依赖 Python 标准库服务，对接任意 OpenAI 兼容模型并自带 /admin 后台
 ```
@@ -218,13 +236,22 @@ flowchart LR
 
 ## 快速开始
 
-环境要求：**Node.js 20+** 与 **Python 3**（`npm run dev` / `npm run build` 会自动运行 Python 脚本导出 Agent 提示词配置；无需启动后端，直接在前端设置里填入自己的模型 API Key 即可运行）。
+环境要求：**Node.js 22.15+**（日语词典构建用到内置 `node:sqlite` / zstd）、**Python 3**；构建桌面/安卓安装包还需要 **Rust（stable）** 与相应平台工具链。`npm run dev` / `npm run build` 会自动运行 Python 脚本导出 Agent 提示词配置；无需启动后端，直接在前端设置里填入自己的模型 API Key 即可运行。
 
 ```bash
 git clone https://github.com/SongerJia/LinguaWay.git
 cd LinguaWay
 npm install
 npm run dev
+```
+
+桌面与安卓开发：
+
+```bash
+npm run tauri:dev          # 启动桌面开发窗口
+npm run tauri:build        # 构建 Windows NSIS / MSI 安装包
+npx tauri android init     # 首次准备 Android 工程（仓库已包含生成文件）
+npx tauri android build --apk --debug --target aarch64   # 构建调试 APK
 ```
 
 ### 本地数据构建与自有资料导入
@@ -237,14 +264,15 @@ npm run dev
    - [ECDICT](https://github.com/skywind3000/ECDICT)（MIT）：放入 `data/raw/ecdict/ecdict.csv`，运行 `npm run build:dict`
    - [OpenEtymology](https://github.com/openetymology/OpenEtymology)（CC BY-SA 4.0）：放入 `data/raw/openetymology/`，运行 `npm run build:roots`
    - [Lexkite confused-words-dataset](https://github.com/lexkiteapp/confused-words-dataset)（CC BY 4.0）：放入 `data/raw/lexkite/confused-words.json`，运行 `python scripts/build_confusables.py`
-   - [Tomoshi Dictionary Open Data](https://github.com/tomoshi-app/tomoshi-dict-data)（CC BY-SA 4.0，含 JMdict 与简体中文释义）：把 release 的 `tomoshi-dict-open.db.zst` 放入 `data/raw/tomoshi/`，运行 `npm run build:dict:ja`（生成日语词典分片、JLPT 词表与核心释义到 `public/dict/ja/`，需 Node 22.15+）
+   - [Tomoshi Dictionary Open Data](https://github.com/tomoshi-app/tomoshi-dict-data)（CC BY-SA 4.0，含 JMdict 与简体中文释义）：把 release 的 `tomoshi-dict-open.db.zst` 放入 `data/raw/tomoshi/`，运行 `npm run build:dict:ja`（生成日语词典分片、JLPT 词表与核心释义到 `public/dict/ja/`）
 
 2. **在本地导入个人合法持有的学习文档（可选）**
    参考 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 的本地 JSON/PDF 规范，将你个人合法拥有的学习 PDF 或练习文件放入本机 `public/papers/` 等目录（相关数据目录已在 `.gitignore` 中排除，不会提交至 Git），随后运行 `npm run check:papers` 生成本机索引即可在浏览器中打开研习。
-   - **日语（JLPT）卷面**：没有英文那套空格切词，用 `npm run words:ja -- 原卷.pdf public/papers/pdf/<id>.words.json` 生成词框（pdfplumber 字符坐标 → Node `Intl.Segmenter` 分词 → 词典感知合并；`kind` 用 `moji` / `bunpo` / `dokkai` / `choukai`，`exam` 用 `jlpt-n1…n5`）；`npm run make:jlpt-sample` 可生成一套自制 N3 迷你样卷。
-   - **安装版（Tauri，Windows 安装包）**：不用再改 `public/`——在「真题训练」页点「**导入本地试卷**」，选试卷 JSON / 原卷 PDF（PDF 旁要有同名 `.json` 与 `.words.json`），文件会复制到应用数据目录的 `papers/` 资料库里（设置页「数据」里能看到路径）；内置试卷只读，导入的试卷可单独「移除」。内置的 `public/papers` 仍照常使用。**资料库目录可自选**（设置 → 数据 → 「本地资料库」：选择文件夹 / 恢复默认 / 打开目录，切换时旧目录文件自动复制过去）；也可以把 JSON / PDF **直接拖到窗口**导入。安装版还支持单实例与窗口位置/大小记忆。
-   - **Git 云备份（安装版）**：设置 → 数据 → 「Git 云备份」，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议再开「备份口令加密」）。有未同步改动时退出会弹窗（同步并退出 / 不保存退出 / 取消），并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖恢复（恢复前自动留底）。仓库结构是每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
-   - **自动更新（安装版）**：设置 → 关于 → 「检查更新」从 GitHub Releases 的 `latest.json` 检查并下载安装新版本。CI 侧：`TAURI_SIGNING_PRIVATE_KEY`（+ 可选 `_PASSWORD`）secret 配好后构建会多出 `.exe.sig` 与 `latest.json`；没配则自动跳过签名照常出安装包。详见 [`docs/自动更新与v0.3.3说明.md`](docs/自动更新与v0.3.3说明.md)。
+   - **日语（JLPT）卷面**：`npm run words:ja -- 原卷.pdf public/papers/pdf/<id>.words.json` 生成词框（pdfplumber 字符坐标 → Node `Intl.Segmenter` 分词 → 词典感知合并；`kind` 用 `moji` / `bunpo` / `dokkai` / `choukai`，`exam` 用 `jlpt-n1…n5`）；也可用 `npm run import:jlpt -- 原卷.pdf --exam jlpt-n3 --answers "1=2,2=1,..."` 从 PDF + 答案一键生成试卷与词框，`npm run make:jlpt-sample` 生成一套自制 N3 迷你样卷。
+   - **安装版本地资料库**：不用改 `public/`——在「真题训练」页点「**导入本地试卷**」，或直接把 JSON / PDF **拖到窗口**；文件会复制到应用数据目录的资料库（设置 → 数据可查看路径、**自选文件夹**、恢复默认、打开目录），切换目录时旧文件自动复制过去。内置试卷只读，导入的试卷可单独「移除」。安装版还支持单实例与窗口位置/大小记忆。
+   - **Git 云备份（桌面安装版专属）**：设置 → 数据 → 「Git 云备份」，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议开启「备份口令加密」）。有未同步改动时退出会弹窗，并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖（恢复前自动留底）。仓库结构为每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
+   - **本地文件夹同步（桌面 / Android 通用，移动端主力）**：设置 → 数据 → 「本地文件夹同步」指定一个文件夹（如 `/sdcard/Documents/LinguaWaySync`），App 将学习数据快照写入 `linguaway/backup.json` 或从中读回覆盖；可选口令加密，默认每 10 分钟有改动才写、切后台补写一次。在手机上配合 Termux / 外部 Git 同步软件同步这个文件夹即可实现多端同步。详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
+   - **自动更新（桌面安装版）**：设置 → 关于 → 「检查更新」从 GitHub Releases 的 `latest.json` 检查并下载安装新版本。CI 侧配好 `TAURI_SIGNING_PRIVATE_KEY`（+ 可选 `_PASSWORD`）secret 后会生成 `.exe.sig` 与 `latest.json`；没配则跳过签名照常出安装包。详见 [`docs/自动更新与v0.3.3说明.md`](docs/自动更新与v0.3.3说明.md)。
 
 <details>
 <summary><b>常用本地开发与构建命令（点击展开）</b></summary>
@@ -253,9 +281,11 @@ npm run dev
 | --- | --- |
 | `npm run dev` / `npm run dev:lan` | 启动本地开发服务器 / 暴露局域网地址供平板真机调试 |
 | `npm run build` / `npm run build:preview` | 类型检查并构建前端静态包至 `dist/` |
-| `npm run build:dict` / `npm run build:roots` | 从开源 ECDICT 生成首字母词典分片 / 从 OpenEtymology 构建词根树 |
-| `npm run build:dict:ja` | 从 Tomoshi 日汉词典数据生成日语查词分片、JLPT 词表与核心释义（`public/dict/ja/`） |
-| `npm run build:context-phrases` | 构建常见短语与固定词伙识别索引 |
+| `npm run test` / `npm run typecheck` | 运行单元测试 / TypeScript 类型检查 |
+| `npm run tauri:dev` / `npm run tauri:build` | 启动桌面开发窗口 / 构建 Windows 安装包 |
+| `npm run build:dict` / `npm run build:dict:ja` | 从 ECDICT 生成英语词典分片 / 从 Tomoshi 生成日语词典与 JLPT 词表 |
+| `npm run build:roots` / `npm run build:context-phrases` | 构建词根树 / 常见短语与固定词伙索引 |
+| `npm run words:ja` / `npm run import:jlpt` / `npm run make:jlpt-sample` | 日语 PDF 词框提取 / 日语试卷导入 / 自制 N3 样卷 |
 | `npm run check:papers` / `npm run thumbs` | 校验本机导入文档的数据格式并生成本地 `index.json` 与缩略图 |
 
 </details>
@@ -267,9 +297,9 @@ npm run dev
 | 流水线 | 触发 tag | 做的事 |
 | --- | --- | --- |
 | `Windows Release` | `linguaway-v*`（如 `linguaway-v0.4.0`） | 下载 ECDICT + Tomoshi 词典源 → 构建英/日词典 → `tauri build` → 把 `linguaway_<version>_x64-setup.exe` / `linguaway_<version>_x64.msi` 与 updater 清单 `latest.json` 上传（`--clobber` 覆盖）到该 tag 的 Release |
-| `Android APK` | `android-v*`（如 `android-v0.4.0`） | 构建 aarch64 APK 上传 artifact 与 Release（tag 走 release 构建，需先在仓库 secrets 配好 `ANDROID_KEY_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`） |
+| `Android APK` | `android-v*`（如 `android-v0.4.0`） | 构建 aarch64 APK 上传 artifact 与 Release（tag 走 release 构建，需先在仓库 secrets 配好 `ANDROID_KEY_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`；不配可手动跑 debug 构建） |
 
-发版步骤：改 `package.json` 与 `src-tauri/tauri.conf.json` 的 `version`（保持一致）→ 提交 → 打附注 tag → `git push origin <tag>`，等 Actions 跑完即可。
+发版步骤：改 `package.json` 与 `src-tauri/tauri.conf.json` 的 `version`（保持一致）→ 提交 → 打附注 tag → `git push origin <tag>`，等 Actions 跑完即可。各流水线所需 secrets 详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
 
 ### 部署自用 AI 代理与云同步后端（可选）
 
@@ -289,26 +319,27 @@ python3 server/agent_server.py serve          # 启动轻量后端（默认监�
 
 ```
 src/
-  pages/        核心页面（首页、本地题库、专项、听力精练、口语训练、AI 图解台、背词、生词本、记忆树、统计…）
+  pages/        核心页面（首页、本地题库、专项、听力精练、口语训练、AI 图解台、背词、生词本、统计、设置…）
   exam/         本地 PDF 研习工作台（词级渲染、无缝高亮、压感手写、答题条、2.5D AI 助教分屏与视觉卡片）
   ielts/        双栏阅读/听力/写作计时练习器与交卷核对模块
   review/       语境常见义置顶闪卡、2.5D 瞬猜词尺、生词原句出处与拼写/听写强化
   studio/       听说精练底层模块（逐句音频裁剪、挖空听写比对、麦克风录音存储）
-  components/   通用组件（查词弹窗、三维词根记忆树、热力图、全局目标切换…）
-  lib/          核心领域逻辑（IndexedDB、语境与常见义词典、FSRS 调度、跨页分句、Agent 工具链）
+  components/   通用组件（查词弹窗、三维词根记忆树、Git 备份与文件夹同步设置、侧边栏悬浮把手…）
+  lib/          核心领域逻辑（IndexedDB、语言抽象、去活用、词典、FSRS、跨页分句、Agent 工具链）
   grasso/       Grasso 界面设计令牌系统
+src-tauri/      Tauri 2 桌面/安卓壳（Rust 命令、资料库管理、Git 云备份、文件夹同步、WiX 中文本地化）
+scripts/        开源词典构建、英/日 PDF 词级坐标提取、日语试卷导入与格式校验脚本
 server/         零外部依赖 Python 标准库后端（AI 助教流式代理、长期记忆融合、个人账号同步、管理后台）
-scripts/        开源词典构建、本地 PDF 词级坐标提取与格式校验脚本
 deploy/         Nginx、systemd 与部署参考配置
-docs/           架构设计记录与本地文档数据格式规范
+docs/           架构设计记录、数据格式与独立成库/同步/发版说明
 ```
 
 ## 常见问题
 
 <details>
-<summary><b>1. 本项目是否提供四六级、考研或雅思历年真题 PDF、题库与听力音频？</b></summary>
+<summary><b>1. 本项目是否提供四六级、考研、雅思或 JLPT 历年真题 PDF、题库与听力音频？</b></summary>
 
-**不提供。** 本仓库仅提供开源的纯前端学习工具软件，坚决尊重各考试主办方与出版机构的知识产权，**不内置、不托管、也不通过任何渠道提供任何受版权保护的真题原卷、商业题库或音频文件**。请使用你个人通过合法渠道购买或获取的学习资料，按 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 在本机自行导入使用。
+**不提供。** 本仓库仅提供开源的本地学习工具软件，坚决尊重各考试主办方与出版机构的知识产权，**不内置、不托管、也不通过任何渠道提供任何受版权保护的真题原卷、商业题库或音频文件**。请使用你个人通过合法渠道购买或获取的学习资料，按 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 在本机自行导入使用。
 </details>
 
 <details>
@@ -320,24 +351,31 @@ docs/           架构设计记录与本地文档数据格式规范
 <details>
 <summary><b>3. 背单词为什么默认只展示语境释义与常见核心释义？</b></summary>
 
-英语高频词往往一词多义，传统词典动辄列出十几个生僻义项反而拖慢反应。系统优先把你在阅读原句里查过的**本句语境释义**和常见核心释义放在最前面，让你看到单词就能迅速反映出核心意思；需要查全义项时点「展开更多词典义项」即可查看。
+英语高频词往往一词多义，传统词典动辄列出十几个生僻义项反而拖慢反应。系统优先把你在阅读原句里查过的**本句语境释义**和常见核心释义放在最前面，让你看到单词就能迅速反映出核心意思；需要查全义项时点「展开更多词典义项」即可查看。日语还会展示假名读音，拼写模式写假名或汉字都算对。
 </details>
 
 <details>
 <summary><b>4. 学习记录保存在哪里？换平板或电脑怎么同步？</b></summary>
 
-所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机浏览器中，可在「设置 → 数据」一键导出/导入完整备份文件。桌面安装版支持「Git 云备份」（退出提醒 + 每 10 分钟自动同步）；移动端可用「本地文件夹同步」把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合外部 Git 同步软件实现多端同步。
+所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机 IndexedDB 中，可在「设置 → 数据」一键导出/导入完整备份文件。
+- **桌面安装版**：可用「Git 云备份」（退出提醒 + 每 10 分钟自动同步，有改动才推）或「本地文件夹同步」；
+- **Android / 平板**：用「本地文件夹同步」把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合手机上的外部 Git 同步软件实现多端同步；
+- 若连接了自建后端服务，登录个人账号也可在多台设备间同步记录。
+</details>
+
+<details>
+<summary><b>5. 英语和日语的数据会混在一起吗？</b></summary>
+
+不会。两种语言使用独立的 IndexedDB 数据库、词典目录、词书、备考目标与学习统计，在设置页切换语言会重载页面并打开对应语言的学习库；备份文件也带 `language` 字段，导入时会校验语言是否一致。
 </details>
 
 ## 开源数据、致谢与法律声明
 
-- **开源数据致谢**：词典构建脚本支持接入开源词典 [ECDICT](https://github.com/skywind3000/ECDICT) (MIT)、词源库 [OpenEtymology](https://github.com/openetymology/OpenEtymology) (CC BY-SA 4.0) 与易混词数据集 [Lexkite confused-words-dataset](https://github.com/lexkiteapp/confused-words-dataset) (CC BY 4.0)。
-- **核心依赖致谢**：[ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)、[PDF.js](https://github.com/mozilla/pdf.js)、[Dexie.js](https://github.com/dexie/Dexie.js)、[perfect-freehand](https://github.com/steveruizok/perfect-freehand)、[Workbox](https://github.com/GoogleChrome/workbox)。
+- **开源数据致谢**：词典构建脚本支持接入 [ECDICT](https://github.com/skywind3000/ECDICT)（MIT）、[OpenEtymology](https://github.com/openetymology/OpenEtymology)（CC BY-SA 4.0）、[Lexkite confused-words-dataset](https://github.com/lexkiteapp/confused-words-dataset)（CC BY 4.0）与 [Tomoshi Dictionary Open Data](https://github.com/tomoshi-app/tomoshi-dict-data)（CC BY-SA 4.0，含 JMdict 与简体中文释义）。
+- **核心依赖致谢**：[ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)、[PDF.js](https://github.com/mozilla/pdf.js)、[Dexie.js](https://github.com/dexie/Dexie.js)、[perfect-freehand](https://github.com/steveruizok/perfect-freehand)、[Workbox](https://github.com/GoogleChrome/workbox)、[Tauri](https://v2.tauri.app)。
 - **社区致谢**：感谢 [LINUX DO](https://linux.do) 社区友友们的反馈与建议。
-- **软件开源协议**：本仓库中的原创软件源代码采用 [MIT License](LICENSE) 开源。
-- **上游致谢**：本项目基于 [luohui1/CETPath](https://github.com/luohui1/CETPath) 二次开发，已按原 MIT 协议保留上游版权声明，并扩展了日语学习、JLPT 卷面、Tauri 桌面/安卓壳、Git 云备份与本地文件夹同步等能力。
-- **知识产权与免责声明**：IELTS（雅思）、Cambridge（剑桥）、CET 等相关名称及商标均归其各自权利人所有，本项目与上述机构无任何隶属、合作或官方授权关系。本仓库不包含任何受版权保护的试题、出版物内容或音频资源；用户在本机自行导入的任何资料，其版权均归原权利人所有，仅限个人本机合法学习研究使用，因用户不当传播第三方版权内容所产生的一切法律责任由用户自行承担。
+- **软件开源协议**：本仓库中的原创软件源代码采用 [MIT License](LICENSE) 开源，并保留了上游原作者的版权声明。
+- **上游致谢**：本项目基于 [luohui1/CETPath](https://github.com/luohui1/CETPath) 二次开发，扩展了日语学习与 JLPT 卷面、Tauri 桌面/安卓壳、Git 云备份、本地文件夹同步等能力。
+- **知识产权与免责声明**：IELTS（雅思）、Cambridge（剑桥）、CET、JLPT 等相关名称及商标均归其各自权利人所有，本项目与上述机构无任何隶属、合作或官方授权关系。本仓库不包含任何受版权保护的试题、出版物内容或音频资源；用户在本机自行导入的任何资料，其版权均归原权利人所有，仅限个人本机合法学习研究使用，因用户不当传播第三方版权内容所产生的一切法律责任由用户自行承担。
 
 <div align="right"><a href="#readme-top">↑ 回到顶部</a></div>
-
-

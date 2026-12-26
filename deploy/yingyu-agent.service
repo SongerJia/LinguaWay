@@ -5,7 +5,7 @@
 #   systemctl enable --now yingyu-agent && nginx -t && systemctl reload nginx
 #   然后打开 http://<服务器>/admin 填模型接口
 [Unit]
-Description=yingyu-zhidao AI agent
+Description=LinguaWay AI agent
 After=network-online.target
 
 [Service]

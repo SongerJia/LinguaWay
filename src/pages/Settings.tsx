@@ -360,8 +360,8 @@ export function SettingsPage() {
           <p>LinguaWay v0.4.0（单机版）</p>
           <p>
             开源项目：{" "}
-            <a className="text-primary hover:underline" href="https://github.com/SongerJia/CETPath-fork" target="_blank" rel="noopener noreferrer">
-              github.com/SongerJia/CETPath-fork
+            <a className="text-primary hover:underline" href="https://github.com/SongerJia/LinguaWay" target="_blank" rel="noopener noreferrer">
+              github.com/SongerJia/LinguaWay
             </a>
             （欢迎提 Issue 与 Star）
           </p>

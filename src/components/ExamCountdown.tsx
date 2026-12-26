@@ -8,6 +8,21 @@ import { Button } from "./ui";
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
+/** JLPT 通常在 7 月 / 12 月第一个周日，给出下一个考试日（YYYY-MM-DD）供一键预填 */
+function nextJlptDate(from = new Date()): string {
+  for (let y = from.getFullYear(); y <= from.getFullYear() + 2; y++) {
+    for (const m of [6, 11]) {
+      const first = new Date(y, m, 1);
+      const d = 1 + ((7 - first.getDay()) % 7);
+      const exam = new Date(y, m, d);
+      if (exam.getTime() >= new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime()) {
+        return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      }
+    }
+  }
+  return "";
+}
+
 function stageOf(days: number, weak?: string) {
   if (days <= 0) return { name: "考试日", tip: "放轻松，按平时的节奏答题。听力开始前先把题目扫一遍。" };
   if (days <= 15) return { name: "冲刺", tip: "保持手感：每天一篇阅读、一篇作文或翻译，错题过一遍，不再开新题型。" };
@@ -73,6 +88,11 @@ export function ExamCountdown({
             className="h-9 rounded-[9px] border border-[var(--line)] bg-[var(--paper-50)] px-3 text-[13.5px] text-[var(--ink)] outline-none transition-colors hover:bg-white focus:border-[var(--blue)] focus:bg-white"
             aria-label="考试日期"
           />
+          {targetExam.startsWith("jlpt") && (
+            <button type="button" className="pill" onClick={() => setDate(nextJlptDate())} title="预填下一个 JLPT 考试日（7 月 / 12 月第一个周日）">
+              预填 JLPT 考试日
+            </button>
+          )}
           <Button variant="primary" size="sm" onClick={() => void save()} disabled={!date}>
             {target ? "保存日期" : "开始倒计时"}
           </Button>
