@@ -35,6 +35,15 @@
     "shortDescription": "语之道：英语 · 日语本地学习工作台",
     "longDescription": "语之道（CETPath fork）是开源的本地多语言学习工作台：英语（四六级 / 考研 / 雅思）与日语（JLPT N5–N1）各自独立保存学习记录与词典，支持导入个人合法持有的本地 PDF 研习、AI 助教与语境记忆背词。",
     "copyright": "Copyright © 2026 语之道 contributors. 软件源代码 MIT 协议；词典数据另有各自的开源协议（见应用内「关于」）。",
+    "windows": {
+      "wix": {
+        "language": {
+          "zh-CN": {
+            "localePath": "wix/zh-CN.wxl"
+          }
+        }
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

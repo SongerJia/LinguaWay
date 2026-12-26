@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSI 安装包的简体中文界面 + 代码页。
+  为什么要自带这份文件：Tauri 默认用 en-US 的 WiX 本地化，数据库代码页是 1252，
+  我们的 productName/publisher（语之道）和中文描述是 GBK 才能表示的字符，WiX 报 LGHT0311。
+  这里把 WixLocalization 的 Codepage 设成 936（GBK），Product 的数据库代码页跟着变，中文串就能写进去。
+  （Tauri 内置模板只引用了下面这 6 个 !(loc.*) 字符串。）
+-->
+<WixLocalization Culture="zh-cn" Language="2052" Codepage="936" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="TauriLanguage">zh-CN</String>
+  <String Id="TauriCodepage">936</String>
+  <String Id="LaunchApp">启动 __productName__</String>
+  <String Id="DowngradeErrorMessage">已安装了更新版本的 __productName__，不能降级安装。</String>
+  <String Id="PathEnvVarFeature">把 __productName__ 的安装目录加入 PATH 环境变量，之后可以在任意位置运行 __productName__。</String>
+  <String Id="InstallAppFeature">安装 __productName__。</String>
+</WixLocalization>
