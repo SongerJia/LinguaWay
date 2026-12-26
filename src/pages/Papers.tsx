@@ -4,7 +4,7 @@ import { FileText } from "@phosphor-icons/react";
 import type { AttemptRow } from "@/lib/db";
 import { answeredCount, paperPath } from "@/lib/attempts";
 import { EXAMS, invalidatePaperIndex, isIeltsExam, kindLabel, type PaperIndexItem } from "@/lib/papers";
-import { IS_TAURI } from "@/lib/runtime";
+import { IS_DESKTOP, IS_TAURI } from "@/lib/runtime";
 import { importPaperPaths, pickPapersFromDisk, removeUserPaper } from "@/lib/userPapers";
 import { useSettings } from "@/lib/settings";
 import { getTargetMeta, normalizeTargetExam, resolveTargetExam } from "@/lib/targetExam";
@@ -231,7 +231,7 @@ export function PapersPage() {
         actions={
           !ieltsMode && (all.length > 0 || IS_TAURI) ? (
             <div className="flex flex-wrap items-center gap-2">
-              {IS_TAURI && <ImportLocalPapers />}
+              {IS_DESKTOP && <ImportLocalPapers />}
               {all.length > 0 && (
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="按状态筛选">
                   {FILTERS.map(({ value, label }) => (
@@ -274,7 +274,7 @@ export function PapersPage() {
             <EmptyState
               icon={<FileText className="size-[22px]" />}
               title={`还没有收录${examName}`}
-              desc={IS_TAURI ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 试卷文件）；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
+              desc={IS_DESKTOP ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 试卷文件）；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
             />
           )}
           {all.length > 0 && papers.length === 0 && <p className="py-12 text-center text-[14px] text-[var(--ink-500)]">没有符合条件的试卷</p>}

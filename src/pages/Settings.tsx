@@ -16,6 +16,7 @@ import { IS_PREVIEW } from "@/lib/preview";
 import { IS_TAURI } from "@/lib/runtime";
 import { LocalLibrarySettings } from "@/components/LocalLibrarySettings";
 import { GitBackupSettings } from "@/components/GitBackupSettings";
+import { FolderSyncSettings } from "@/components/FolderSyncSettings";
 import { UpdaterCheck } from "@/components/UpdaterCheck";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
@@ -321,6 +322,7 @@ export function SettingsPage() {
       <Group title="数据">
         {IS_TAURI && <LocalLibrarySettings />}
         <GitBackupSettings />
+        <FolderSyncSettings />
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
           学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
         </div>

@@ -1,10 +1,10 @@
 [package]
 name = "app"
 version = "0.4.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+description = "LinguaWay: local English & Japanese study workspace"
+authors = ["SongerJia"]
+license = "MIT"
+repository = "https://github.com/SongerJia/LinguaWay"
 edition = "2024"
 rust-version = "1.94"
 
@@ -23,6 +23,9 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-log = "2"
+
+# 桌面专属插件与 Git 云备份：Android 不编译，避免移动端缺失依赖 / 权限
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"

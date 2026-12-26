@@ -1,3 +1,5 @@
+mod folder_sync;
+#[cfg(desktop)]
 mod git_backup;
 
 use std::fs;
@@ -421,22 +423,67 @@ fn remove_user_paper(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 前端据此隐藏桌面专属入口（Git 云备份 / 检查更新 / 选择资料库目录）
+#[tauri::command]
+fn app_platform() -> String {
+    std::env::consts::OS.to_string()
+}
+
+/// 改为新 identifier（com.songerjia.linguaway）后首次启动时，把旧 com.songerjia.cetpath
+/// 的 appData 一次性拷过来，避免老用户的学习数据、资料库与 Git 备份配置"消失"。
+#[cfg(desktop)]
+fn migrate_legacy_appdata(app: &AppHandle) {
+    let Ok(new_dir) = app.path().app_data_dir() else { return };
+    if new_dir.exists() {
+        return;
+    }
+    let Ok(appdata) = std::env::var("APPDATA") else { return };
+    let old_dir = Path::new(&appdata).join("com.songerjia.cetpath");
+    if !old_dir.is_dir() {
+        return;
+    }
+    fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+        fs::create_dir_all(to)?;
+        for e in fs::read_dir(from)? {
+            let e = e?;
+            let src = e.path();
+            let dst = to.join(e.file_name());
+            if src.is_dir() {
+                copy_dir(&src, &dst)?;
+            } else {
+                fs::copy(&src, &dst)?;
+            }
+        }
+        Ok(())
+    }
+    if let Err(e) = copy_dir(&old_dir, &new_dir) {
+        eprintln!("迁移旧应用数据失败：{e}");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
-        }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_dialog::init())
-        // 自动更新（设置页「检查更新」）：插件读 latest.json → 下载安装 → process 插件重启
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
+    let mut builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        builder = builder
+            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+            }))
+            .plugin(tauri_plugin_window_state::Builder::default().build())
+            .plugin(tauri_plugin_dialog::init())
+            // 自动更新（设置页「检查更新」）：插件读 latest.json → 下载安装 → process 插件重启
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_process::init());
+    }
+    builder
         .setup(|app| {
+            #[cfg(desktop)]
+            migrate_legacy_appdata(app.handle());
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -447,6 +494,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            app_platform,
+            folder_sync::folder_sync_info,
+            folder_sync::set_folder_sync_dir,
+            folder_sync::write_folder_sync,
+            folder_sync::read_folder_sync,
             user_papers_dir,
             papers_dir_info,
             set_papers_dir,
@@ -455,11 +507,17 @@ pub fn run() {
             list_user_papers,
             import_user_papers,
             remove_user_paper,
+            #[cfg(desktop)]
             git_backup::git_backup_config,
+            #[cfg(desktop)]
             git_backup::git_backup_set_config,
+            #[cfg(desktop)]
             git_backup::git_backup_get_passphrase,
+            #[cfg(desktop)]
             git_backup::git_backup_sync,
+            #[cfg(desktop)]
             git_backup::git_backup_list,
+            #[cfg(desktop)]
             git_backup::git_backup_read
         ])
         .run(tauri::generate_context!())

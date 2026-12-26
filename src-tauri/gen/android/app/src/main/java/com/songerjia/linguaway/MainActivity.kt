@@ -1,4 +1,4 @@
-package com.songerjia.cetpath
+package com.songerjia.linguaway
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

@@ -24,6 +24,7 @@ import { NotFoundPage } from "./pages/NotFound";
 import { IS_TAURI } from "./lib/runtime";
 import { installLocalPapers } from "./lib/userPapers";
 import { GitBackupGuard } from "./components/GitBackupGuard";
+import { FolderSyncGuard } from "./components/FolderSyncGuard";
 
 /*
  * 页面按需加载：首页只带首页的代码；做题页（连同 pdf.js、听力条、画笔）、统计图表、背词等各自一包，
@@ -209,6 +210,7 @@ const render = () =>
       <IconContext.Provider value={{ weight: "duotone" }}>
         {IS_PREVIEW ? <PreviewNotice /> : memoryDb && <MemoryDbNotice />}
         {IS_TAURI && <GitBackupGuard />}
+        {IS_TAURI && <FolderSyncGuard />}
         <RouterProvider router={router} />
       </IconContext.Provider>
     </StrictMode>,

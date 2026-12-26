@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { exportBackup, importBackup } from "./backup";
 import { decryptBackup, encryptBackup, isEncryptedBackup } from "./backupCrypto";
 import { getActiveLang } from "./lang";
-import { IS_TAURI } from "./runtime";
+import { IS_DESKTOP } from "./runtime";
 import { getSettings } from "./settings";
 
 /**
@@ -48,7 +48,7 @@ export interface GitLast {
 
 export type SyncOutcome = { ok: true; unchanged: boolean; commit: string } | { ok: false; message: string };
 
-export const canGitBackup = () => IS_TAURI;
+export const canGitBackup = () => IS_DESKTOP;
 
 const langKey = (k: string) => `yz-git-backup:${getActiveLang()}:${k}`;
 
@@ -78,7 +78,7 @@ async function fingerprint(): Promise<{ clean: string; hash: string }> {
 }
 
 export async function gitBackupView(): Promise<GitView | null> {
-  if (!IS_TAURI) return null;
+  if (!IS_DESKTOP) return null;
   try {
     return await invoke<GitView>("git_backup_config");
   } catch {
@@ -139,7 +139,7 @@ function emit() {
  * @param force true = 不看“有没有改动”，直接走一遍（Rust 侧内容树相同会自动返回 unchanged）
  */
 export async function syncGitBackup(force = false): Promise<SyncOutcome> {
-  if (!IS_TAURI) return { ok: false, message: "Git 云备份只在安装版可用" };
+  if (!IS_DESKTOP) return { ok: false, message: "Git 云备份只在安装版可用" };
   const view = await gitBackupView();
   if (!view?.configured) return { ok: false, message: "还没有配置 Git 备份（仓库地址 / 用户名）" };
   if (!view.hasToken) return { ok: false, message: "还没有填写访问令牌" };
@@ -182,7 +182,7 @@ export async function syncGitBackup(force = false): Promise<SyncOutcome> {
 
 /** 远端有哪些设备的快照（最近的在最前） */
 export async function listGitSnapshots(): Promise<GitSnapshot[]> {
-  if (!IS_TAURI) return [];
+  if (!IS_DESKTOP) return [];
   return invoke<GitSnapshot[]>("git_backup_list");
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invalidatePaperIndex } from "@/lib/papers";
+import { IS_DESKTOP } from "@/lib/runtime";
 import { choosePapersDir, openPapersDir, papersDirInfo, setPapersDir, type PapersDirInfo } from "@/lib/userPapers";
 
 function sizeText(bytes: number): string {
@@ -86,15 +87,19 @@ export function LocalLibrarySettings() {
           </div>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-2">
-          <button type="button" className="pill" disabled={busy !== ""} onClick={() => void choose()}>
-            {busy === "choose" ? "选择中…" : "选择文件夹…"}
-          </button>
+          {IS_DESKTOP && (
+            <button type="button" className="pill" disabled={busy !== ""} onClick={() => void choose()}>
+              {busy === "choose" ? "选择中…" : "选择文件夹…"}
+            </button>
+          )}
           <button type="button" className="pill" disabled={busy !== "" || !info?.custom} onClick={() => void reset()}>
             {busy === "reset" ? "恢复中…" : "恢复默认"}
           </button>
-          <button type="button" className="pill" disabled={busy !== ""} onClick={() => void open()}>
-            打开目录
-          </button>
+          {IS_DESKTOP && (
+            <button type="button" className="pill" disabled={busy !== ""} onClick={() => void open()}>
+              打开目录
+            </button>
+          )}
         </div>
       </div>
       <div className="mt-2.5 text-[12.5px] leading-5 text-[var(--ink-700)]">

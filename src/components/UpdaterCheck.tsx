@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { Update } from "@tauri-apps/plugin-updater";
-import { IS_TAURI } from "@/lib/runtime";
+import { IS_DESKTOP } from "@/lib/runtime";
 
 type State =
   | { phase: "idle" }
@@ -26,7 +26,7 @@ function friendly(e: unknown): string {
 export function UpdaterCheck() {
   const [state, setState] = useState<State>({ phase: "idle" });
   const updRef = useRef<Update | null>(null);
-  if (!IS_TAURI) return null;
+  if (!IS_DESKTOP) return null;
 
   const busy = state.phase === "checking" || state.phase === "downloading";
 

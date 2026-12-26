@@ -3,7 +3,7 @@
   "productName": "LinguaWay",
   "mainBinaryName": "linguaway",
   "version": "0.4.0",
-  "identifier": "com.songerjia.cetpath",
+  "identifier": "com.songerjia.linguaway",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -36,7 +36,7 @@
     ],
     "publisher": "LinguaWay",
     "shortDescription": "LinguaWay：英语 · 日语本地学习工作台",
-    "longDescription": "LinguaWay（CETPath fork）是开源的本地多语言学习工作台：英语（四六级 / 考研 / 雅思）与日语（JLPT N5–N1）各自独立保存学习记录与词典，支持导入个人合法持有的本地 PDF 研习、AI 助教与语境记忆背词。",
+    "longDescription": "LinguaWay 是开源的本地多语言学习工作台：英语（四六级 / 考研 / 雅思）与日语（JLPT N5–N1）各自独立保存学习记录与词典，支持导入个人合法持有的本地 PDF 研习、AI 助教与语境记忆背词。",
     "copyright": "Copyright © 2026 LinguaWay contributors. 软件源代码 MIT 协议；词典数据另有各自的开源协议（见应用内「关于」）。",
     "windows": {
       "wix": {
@@ -63,7 +63,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEzRDVCMURCNjQxNDYxMTMKUldRVFlSUmsyN0hWbzRoQzJVTEoyTks2VFVtYUFOVkVyQjJXa0JmODZOeGRZZEdPZGVWTFI0clEK",
       "endpoints": [
-        "https://github.com/SongerJia/CETPath-fork/releases/latest/download/latest.json"
+        "https://github.com/SongerJia/LinguaWay/releases/latest/download/latest.json"
       ]
     }
   }

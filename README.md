@@ -2,7 +2,7 @@
 
 <img src="public/favicon.svg" width="96" alt="LinguaWay Logo">
 
-# LinguaWay（CETPath fork）
+# LinguaWay
 
 **专注本地文档深度研习，把生词放回语境记牢。**
 
@@ -10,15 +10,9 @@
 支持导入**个人合法持有的本地 PDF 与练习材料**进行手写批注、点词查义与整句翻译；配备 **2.5D 可视化 AI 助教**拆解长难句与做题逻辑；<br>
 用 **语境释义置顶闪卡 + 瞬猜词尺 + 三维词根记忆树** 高效攻克核心考纲词汇。
 
-<p>
-  <a href="https://yingyu-preview.vercel.app">
-    <img src="https://img.shields.io/badge/功能演示预览-yingyu--preview.vercel.app-2563EB?style=for-the-badge&logo=vercel&logoColor=white" alt="功能演示预览">
-  </a>
-</p>
-
 <sub>注：本项目仅提供开源学习软件工具，<b>不内置、不提供任何受版权保护的真题试卷、题库或音频资料</b>；可在「设置 → Agent 模型」填入自己的 OpenAI 兼容 API Key 调用大模型（密钥仅存本机浏览器）。</sub>
 
-[功能演示](https://yingyu-preview.vercel.app) · [版权声明](#版权与免责声明) · [核心亮点](#核心亮点) · [功能详解](#功能详解) · [技术架构](#技术架构) · [快速开始](#快速开始) · [本地数据构建](#本地数据构建与自有资料导入) · [常见问题](#常见问题)
+[GitHub 仓库](https://github.com/SongerJia/LinguaWay) · [版权声明](#版权与免责声明) · [核心亮点](#核心亮点) · [功能详解](#功能详解) · [技术架构](#技术架构) · [快速开始](#快速开始) · [本地数据构建](#本地数据构建与自有资料导入) · [常见问题](#常见问题)
 
 [![AI Agent](https://img.shields.io/badge/AI_可视化助教-OpenAI_Compatible-10B981)](#1-上下文感知--25d-可视化-ai-助教) [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev) [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com) [![PWA](https://img.shields.io/badge/PWA-本地优先-5A0FC8?logo=pwa&logoColor=white)](https://vite-pwa-org.netlify.app) [![FSRS](https://img.shields.io/badge/间隔重复-FSRS_v4-F08A24)](https://github.com/open-spaced-repetition/ts-fsrs) [![PDF.js](https://img.shields.io/badge/文档引擎-PDF.js_+_双栏机考器-E44D26?logo=mozilla&logoColor=white)](https://mozilla.github.io/pdf.js/) [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE) [![LINUX DO](https://img.shields.io/badge/LINUX_DO-社区-1a1a1a)](https://linux.do)
 
@@ -28,12 +22,12 @@
 
 > [!IMPORTANT]
 > **版权与免责声明（纯工具软件 · 不提供任何版权资料）**
-> 1. 本仓库（`CETPath`）**仅开源纯前端英语学习工具、PDF 本地批注渲染引擎与词汇记忆算法源代码**（MIT License）。
+> 1. 本仓库（`LinguaWay`）**仅开源纯前端英语学习工具、PDF 本地批注渲染引擎与词汇记忆算法源代码**（MIT License）。
 > 2. **本项目及作者明确不提供、不内置、不托管、也不通过任何形式（含仓库、Release、网盘或外链）分发任何受版权保护的考试真题原卷、商业出版物题库（如剑桥雅思系列等）、官方听力录音或第三方机构解析资料。**
 > 3. 文中截图仅用于演示软件界面交互与排版渲染能力。学习者如需使用试卷研习、双栏模考或精听功能，须在本机自行导入**个人通过合法渠道购买或获取的学习文档**，所有导入文件与学习记录仅保存在用户本机。
 
 <p align="center">
-  <img src="docs/images/promo-hero.webp" alt="LinguaWay CETPath：本地 PDF 长难句高亮 + 2.5D 树状语法结构拆解 + 语境常见释义置顶闪卡" width="100%">
+  <img src="docs/images/promo-hero.webp" alt="LinguaWay：本地 PDF 长难句高亮 + 2.5D 树状语法结构拆解 + 语境常见释义置顶闪卡" width="100%">
 </p>
 
 ## 核心亮点
@@ -83,7 +77,7 @@
 
 ## 设计理念：读写练背一体的本地学习闭环
 
-传统备考往往把「读文档、精听、练口语、背单词、问 AI」割裂在多个软件里，背单词脱离上下文语境、问 AI 还要反复截图复制。**CETPath（LinguaWay）** 提供一套纯粹的本地化学习容器，将自有学习材料与词汇记忆串联成闭环：
+传统备考往往把「读文档、精听、练口语、背单词、问 AI」割裂在多个软件里，背单词脱离上下文语境、问 AI 还要反复截图复制。**LinguaWay** 提供一套纯粹的本地化学习容器，将自有学习材料与词汇记忆串联成闭环：
 
 ```mermaid
 flowchart LR
@@ -227,8 +221,8 @@ flowchart LR
 环境要求：**Node.js 20+** 与 **Python 3**（`npm run dev` / `npm run build` 会自动运行 Python 脚本导出 Agent 提示词配置；无需启动后端，直接在前端设置里填入自己的模型 API Key 即可运行）。
 
 ```bash
-git clone https://github.com/luohui1/CETPath.git
-cd CETPath
+git clone https://github.com/SongerJia/LinguaWay.git
+cd LinguaWay
 npm install
 npm run dev
 ```
@@ -268,12 +262,12 @@ npm run dev
 
 ### 发版（GitHub Actions，推 tag 触发）
 
-`.github/workflows/` 里两条发布流水线，统一用**推 tag** 触发（`workflow_dispatch` 的手动按钮只在默认分支有 workflow 文件时才会出现，所以不依赖它；`main` 保持与上游镜像一致，workflow 文件在特性分支上也能被 tag push 触发）：
+`.github/workflows/` 里两条发布流水线，统一用**推 tag** 触发：
 
 | 流水线 | 触发 tag | 做的事 |
 | --- | --- | --- |
-| `Windows Release` | `cetpath-v*`（如 `cetpath-v0.1.1`） | 下载 ECDICT + Tomoshi 词典源 → 构建英/日词典 → `tauri build` → 把 `CETPath_<version>_x64-setup.exe` / `..._en-US.msi` 上传（`--clobber` 覆盖）到该 tag 的 Release |
-| `Android APK` | `android-v*` | 构建 aarch64 APK 上传 artifact（tag 走 release 构建，需先在仓库 secrets 配好 `ANDROID_KEY_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`） |
+| `Windows Release` | `linguaway-v*`（如 `linguaway-v0.4.0`） | 下载 ECDICT + Tomoshi 词典源 → 构建英/日词典 → `tauri build` → 把 `linguaway_<version>_x64-setup.exe` / `linguaway_<version>_x64.msi` 与 updater 清单 `latest.json` 上传（`--clobber` 覆盖）到该 tag 的 Release |
+| `Android APK` | `android-v*`（如 `android-v0.4.0`） | 构建 aarch64 APK 上传 artifact 与 Release（tag 走 release 构建，需先在仓库 secrets 配好 `ANDROID_KEY_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`） |
 
 发版步骤：改 `package.json` 与 `src-tauri/tauri.conf.json` 的 `version`（保持一致）→ 提交 → 打附注 tag → `git push origin <tag>`，等 Actions 跑完即可。
 
@@ -332,7 +326,7 @@ docs/           架构设计记录与本地文档数据格式规范
 <details>
 <summary><b>4. 学习记录保存在哪里？换平板或电脑怎么同步？</b></summary>
 
-所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机浏览器的 `IndexedDB` 中，可在「设置」页一键导出/导入完整备份文件；若连接了自建后端服务，登录个人账号即可在自己的多台设备间同步记录。
+所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机浏览器中，可在「设置 → 数据」一键导出/导入完整备份文件。桌面安装版支持「Git 云备份」（退出提醒 + 每 10 分钟自动同步）；移动端可用「本地文件夹同步」把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合外部 Git 同步软件实现多端同步。
 </details>
 
 ## 开源数据、致谢与法律声明
@@ -341,18 +335,9 @@ docs/           架构设计记录与本地文档数据格式规范
 - **核心依赖致谢**：[ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)、[PDF.js](https://github.com/mozilla/pdf.js)、[Dexie.js](https://github.com/dexie/Dexie.js)、[perfect-freehand](https://github.com/steveruizok/perfect-freehand)、[Workbox](https://github.com/GoogleChrome/workbox)。
 - **社区致谢**：感谢 [LINUX DO](https://linux.do) 社区友友们的反馈与建议。
 - **软件开源协议**：本仓库中的原创软件源代码采用 [MIT License](LICENSE) 开源。
+- **上游致谢**：本项目基于 [luohui1/CETPath](https://github.com/luohui1/CETPath) 二次开发，已按原 MIT 协议保留上游版权声明，并扩展了日语学习、JLPT 卷面、Tauri 桌面/安卓壳、Git 云备份与本地文件夹同步等能力。
 - **知识产权与免责声明**：IELTS（雅思）、Cambridge（剑桥）、CET 等相关名称及商标均归其各自权利人所有，本项目与上述机构无任何隶属、合作或官方授权关系。本仓库不包含任何受版权保护的试题、出版物内容或音频资源；用户在本机自行导入的任何资料，其版权均归原权利人所有，仅限个人本机合法学习研究使用，因用户不当传播第三方版权内容所产生的一切法律责任由用户自行承担。
 
 <div align="right"><a href="#readme-top">↑ 回到顶部</a></div>
 
-## Star 历史
 
-<a href="https://star-history.com/#luohui1/CETPath&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=luohui1/CETPath&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=luohui1/CETPath&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=luohui1/CETPath&type=Date" />
-  </picture>
-</a>
-
-<div align="right"><a href="#readme-top">↑ 回到顶部</a></div>

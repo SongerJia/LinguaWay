@@ -237,7 +237,8 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh transition-[padding] duration-200 ease-out" style={{ paddingLeft: width }}>
-      <aside
+      <div className="group/sidebar">
+        <aside
         className="no-print fixed top-[var(--memdb-h)] bottom-0 left-0 z-30 flex flex-col overflow-hidden bg-[var(--paper-50)] px-2.5 py-4 shadow-[inset_-1px_0_0_rgba(28,35,48,0.07),4px_0_16px_-12px_rgba(28,35,48,0.25)] transition-[width] duration-200 ease-out"
         style={{ width }}
       >
@@ -271,19 +272,20 @@ export function Layout() {
         </div>
       </aside>
 
-      {/* 收起/展开：鼠标移到侧边栏右边缘才浮现的小把手，不占导航列表；也支持 Ctrl/Cmd + B */}
+      {/* 收起/展开：鼠标移到侧边栏任意位置即浮现的圆形小把手，不占导航列表；也支持 Ctrl/Cmd + B */}
       <button
         type="button"
         onClick={() => setCollapsed(!collapsed)}
         aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
         title={`${collapsed ? "展开" : "收起"}侧边栏（Ctrl+B）`}
-        className="no-print group fixed top-1/2 z-40 flex h-16 w-3 -translate-y-1/2 items-center justify-center rounded-r-lg transition-[left,width] duration-200 hover:w-7"
-        style={{ left: width - 6 }}
+        className="no-print fixed top-[var(--memdb-h)] bottom-0 z-40 flex w-5 -translate-x-1/2 items-center justify-center"
+        style={{ left: width }}
       >
-        <span className="flex size-5 items-center justify-center rounded-full bg-[var(--paper-50)] text-[var(--ink-500)] opacity-0 shadow-[var(--elev-1)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          {collapsed ? <CaretRight className="size-3" /> : <CaretLeft className="size-3" />}
+        <span className="flex size-7 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-700)] opacity-0 shadow-[var(--elev-2,var(--elev-1))] transition-opacity duration-150 group-hover/sidebar:opacity-100 group-hover:opacity-100 group-focus-visible:opacity-100">
+          {collapsed ? <CaretRight className="size-3.5" /> : <CaretLeft className="size-3.5" />}
         </span>
       </button>
+      </div>
 
       <NavProgress />
       <main key={pathname} className="page-in mx-auto w-full max-w-[1120px] px-5 pt-8 pb-16 md:px-10 md:pt-10">
