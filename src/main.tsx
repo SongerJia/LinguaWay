@@ -23,6 +23,7 @@ import { IS_PREVIEW, installOwnModel, installPreview } from "./lib/preview";
 import { NotFoundPage } from "./pages/NotFound";
 import { IS_TAURI } from "./lib/runtime";
 import { installLocalPapers } from "./lib/userPapers";
+import { GitBackupGuard } from "./components/GitBackupGuard";
 
 /*
  * 页面按需加载：首页只带首页的代码；做题页（连同 pdf.js、听力条、画笔）、统计图表、背词等各自一包，
@@ -218,6 +219,7 @@ const render = () =>
       {/* 通用界面图标统一用 Phosphor 的双色（duotone） */}
       <IconContext.Provider value={{ weight: "duotone" }}>
         {IS_PREVIEW ? <PreviewNotice /> : memoryDb && <MemoryDbNotice />}
+        {IS_TAURI && <GitBackupGuard />}
         <RouterProvider router={router} />
       </IconContext.Provider>
     </StrictMode>,

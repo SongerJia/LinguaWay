@@ -1,3 +1,5 @@
+mod git_backup;
+
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -293,7 +295,13 @@ pub fn run() {
             read_user_asset,
             list_user_papers,
             import_user_papers,
-            remove_user_paper
+            remove_user_paper,
+            git_backup::git_backup_config,
+            git_backup::git_backup_set_config,
+            git_backup::git_backup_get_passphrase,
+            git_backup::git_backup_sync,
+            git_backup::git_backup_list,
+            git_backup::git_backup_read
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

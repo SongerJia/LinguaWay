@@ -249,6 +249,7 @@ npm run dev
    参考 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 的本地 JSON/PDF 规范，将你个人合法拥有的学习 PDF 或练习文件放入本机 `public/papers/` 等目录（相关数据目录已在 `.gitignore` 中排除，不会提交至 Git），随后运行 `npm run check:papers` 生成本机索引即可在浏览器中打开研习。
    - **日语（JLPT）卷面**：没有英文那套空格切词，用 `npm run words:ja -- 原卷.pdf public/papers/pdf/<id>.words.json` 生成词框（pdfplumber 字符坐标 → Node `Intl.Segmenter` 分词 → 词典感知合并；`kind` 用 `moji` / `bunpo` / `dokkai` / `choukai`，`exam` 用 `jlpt-n1…n5`）；`npm run make:jlpt-sample` 可生成一套自制 N3 迷你样卷。
    - **安装版（Tauri，Windows 安装包）**：不用再改 `public/`——在「真题训练」页点「**导入本地试卷**」，选试卷 JSON / 原卷 PDF（PDF 旁要有同名 `.json` 与 `.words.json`），文件会复制到应用数据目录的 `papers/` 资料库里（设置页「数据」里能看到路径）；内置试卷只读，导入的试卷可单独「移除」。内置的 `public/papers` 仍照常使用。
+   - **Git 云备份（安装版）**：设置 → 数据 → 「Git 云备份」，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议再开「备份口令加密」）。有未同步改动时退出会弹窗（同步并退出 / 不保存退出 / 取消），并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖恢复（恢复前自动留底）。仓库结构是每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
 
 <details>
 <summary><b>常用本地开发与构建命令（点击展开）</b></summary>

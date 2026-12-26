@@ -15,6 +15,7 @@ import { AgentModel } from "@/components/AgentModel";
 import { IS_PREVIEW } from "@/lib/preview";
 import { IS_TAURI } from "@/lib/runtime";
 import { localPapersDir } from "@/lib/userPapers";
+import { GitBackupSettings } from "@/components/GitBackupSettings";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
 import { claimGuestRecords, countUnclaimedGuestRecords, dismissGuestRecords, syncNow, syncState } from "@/lib/sync";
@@ -329,8 +330,9 @@ export function SettingsPage() {
             <span className="tag-paper">安装版</span>
 
           </Row>
+)}
 
-        )}
+        <GitBackupSettings />
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
           学习数据默认保存在当前设备的浏览器本地库中；登录账号后会开启云端多设备同步（{langProfile.hasSpeaking ? "精听与口语录音音频仅存本机" : "录音音频仅存本机"}）。换设备或清理浏览器缓存前，建议先导出备份。
         </div>
@@ -365,7 +367,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.3.0（单机版）</p>
+          <p>语之道 v0.3.1（单机版）</p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">
@@ -387,6 +389,13 @@ export function SettingsPage() {
               Tomoshi
             </a>
             整理；JLPT 等级标注来自 yomitan-jlpt-vocab。
+          </p>
+          <p>
+            易混词辨析来自{" "}
+            <a className="text-primary hover:underline" href="https://github.com/lexkiteapp/confused-words-dataset" target="_blank" rel="noreferrer">
+              Lexkite confused-words-dataset
+            </a>
+            （CC BY 4.0）。
           </p>
           <p>日语例句为内置教学例句，AI 生成内容仅供参考。记忆算法使用 FSRS。</p>
           <p>标"示例"的试卷是按真题题型原创的模拟题，只用于演示功能。</p>

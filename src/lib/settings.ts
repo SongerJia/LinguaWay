@@ -42,6 +42,11 @@ export interface Settings {
   ieltsReviewLookup: boolean;       // 雅思交卷复盘时允许点词查词并加入生词本（默认开启）
   ieltsReviewVocabMarks: boolean;   // 雅思交卷复盘时标出生词下划线（默认关闭）
   ieltsReviewAgent: boolean;        // 雅思交卷复盘时显示 AI 助教入口（默认关闭，按需开启）
+  // Git 云备份（安装版）：把学习数据推到用户自己的 Git 仓库；仓库地址/令牌/口令在 Rust 侧与系统凭据管理器里
+  gitBackupEnabled: boolean; // 启用 Git 备份
+  gitBackupRemind: boolean; // 退出时若还有未同步改动就提醒
+  gitBackupIntervalMin: number; // 自动同步间隔（分钟，0 = 关；断电/崩溃兜底）
+  gitBackupEncrypt: boolean; // 备份内容用口令加密（yzenc:v1）
 }
 
 export interface PenPreset {
@@ -98,6 +103,10 @@ export const DEFAULT_SETTINGS: Settings = {
   ieltsReviewLookup: true,
   ieltsReviewVocabMarks: false,
   ieltsReviewAgent: false,
+  gitBackupEnabled: false,
+  gitBackupRemind: true,
+  gitBackupIntervalMin: 10,
+  gitBackupEncrypt: false,
 };
 
 export const settingsRows = () => db.settings.toArray();
