@@ -1,3 +1,4 @@
+import { getActiveLang } from "@/lib/lang";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { CaretDown, Lightbulb, PencilSimple, Plus, Sparkle, SpeakerHigh, Trash, TreeStructure } from "@phosphor-icons/react";
@@ -200,7 +201,7 @@ function SentenceMethodItem({ m, aiOn }: { m: MethodRow; aiOn: boolean | null })
             value={editSent}
             onChange={(e) => setEditSent(e.target.value)}
             rows={Math.min(6, Math.max(2, Math.ceil(editSent.length / 72)))}
-            placeholder="英文长难句原句"
+            placeholder={getActiveLang() === "ja" ? "日语长句原句" : "英文长难句原句"}
             className="serif w-full rounded-[9px] bg-white px-3 py-2 text-[15px] leading-[1.65] shadow-[var(--elev-1)] outline-none focus:shadow-[0_0_0_2px_var(--blue)]"
           />
           <textarea
@@ -518,7 +519,7 @@ export function MethodsPage() {
             />
             {looksLikeSentence && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] bg-[var(--blue-tint)] px-3 py-2 text-[13px] text-[var(--ink-700)]">
-                <span>检测到这是一句英文长句，建议按长难句放入（可生成主干/从句色块拆解）</span>
+                <span>{getActiveLang() === "ja" ? "检测到这是一句日语长句" : "检测到这是一句英文长句"}，建议按长难句放入（可生成主干/修饰色块拆解）</span>
                 <button
                   type="button"
                   onClick={switchToSentence}
@@ -550,7 +551,7 @@ export function MethodsPage() {
                 if (aiErr) setAiErr(null);
               }}
               rows={3}
-              placeholder="粘贴或输入一句英文长难句（如阅读、翻译或外刊里卡住的句子）…"
+              placeholder={getActiveLang() === "ja" ? "粘贴或输入一句日语长难句（如読解里卡住的句子）…" : "粘贴或输入一句英文长难句（如阅读、翻译或外刊里卡住的句子）…"}
               className="serif w-full resize-y rounded-[9px] bg-white px-3 py-2 text-[15px] leading-[1.65] shadow-[var(--elev-1)] outline-none focus:shadow-[0_0_0_2px_var(--blue)]"
             />
             <div className="grid gap-2 sm:grid-cols-2">

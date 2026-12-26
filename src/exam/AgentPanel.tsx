@@ -59,11 +59,11 @@ const isMisroutedReviewChat = (id: string, msgs?: ChatMsg[] | null) =>
 const firstAsk = (ctx: AgentContext) => {
   if (ctx.question) return ctx.question;
   if (ctx.scenario === "writing" && ctx.writingDraft)
-    return "请按真题评分标准红笔批改我的这篇作答，标出逐句修改原因并给出升格示范。";
+    return "请按评分标准红笔批改我的这篇作答，标出逐句修改原因并给出升格示范。";
   if (ctx.scenario === "listening" && ctx.sentence)
     return "这句听力原文为什么容易听漏？帮我点出连读弱读、信号词和句子骨架。";
   if (ctx.word)
-    return `「${ctx.word}」在这句真题语境里是什么意思、常考熟词僻义和同义替换是什么？`;
+    return `「${ctx.word}」在这句卷面语境里是什么意思、常见多义用法和同义替换是什么？`;
   if (ctx.sentence)
     return "这句我没看懂，请用可视化语法树抽出主干脊柱并展开各级从句修饰。";
   if (ctx.review) return REVIEW_AUTO_PROMPT;
@@ -79,7 +79,7 @@ function followUpChips(
   if (msgs.length === 0) {
     if (ctx.scenario === "writing")
       return [
-        "按真题评分标准红笔批改",
+        "按评分标准红笔批改",
         "只抓语法硬伤和中式表达",
         "给一版高分升格范文",
       ];
@@ -91,7 +91,7 @@ function followUpChips(
       ];
     if (ctx.scenario === "vocab")
       return [
-        "拆清熟词僻义与真题搭配",
+        "拆清多义用法与卷面搭配",
         "它在阅读里常怎么同义改写？",
       ];
     if (ctx.article)
@@ -102,7 +102,7 @@ function followUpChips(
       ];
     if (ctx.word && ctx.sentence)
       return [
-        "拆清熟词僻义与真题搭配",
+        "拆清多义用法与卷面搭配",
         "把这句拆成可视化语法树",
         "它在阅读里常怎么同义改写？",
       ];
@@ -463,7 +463,7 @@ export function AgentPanel({
         <EmptyState
           icon={<Sparkle className="size-6" />}
           title="AI 助教还没开通"
-          desc="管理员在后台（/admin）填好模型接口后就能用。"
+          desc="在「设置 → Agent 模型」里接入自己的模型后即可使用。"
         />
       </div>
     );
@@ -473,12 +473,12 @@ export function AgentPanel({
         <EmptyState
           icon={<Sparkle className="size-6" />}
           title={
-            inDock ? "点卷面上的词，再点“问 AI”" : "选择一个英语场景，或直接提问"
+            inDock ? "点卷面上的词，再点“问 AI”" : "选择一个学习场景，或直接提问"
           }
           desc={
             inDock
               ? "也可以长按卷面句子，在底部浮条上点“问 AI”。"
-              : "支持拆长难句、红笔改作文译文、词汇辨析与薄弱项靶向刷题。"
+              : "支持拆长难句、红笔改作文译文、词汇辨析与薄弱项靶向练习。"
           }
         />
       </div>

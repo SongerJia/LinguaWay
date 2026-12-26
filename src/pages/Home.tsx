@@ -96,7 +96,7 @@ function ContinueCard({ item, next, weakest, exam, noPaper, className }: { item?
       {id && <PaperThumb id={id} width={88} fan className="mt-1 max-[380px]:hidden" />}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="t-label">{item ? (item.section ? "继续专项训练" : "继续真题训练") : noPaper ? "真题训练" : "推荐下一套"}</div>
-        <h2 className="mt-1 text-[20px] leading-7 font-semibold">{(item ? itemTitle(item) : next?.title) ?? noPaper ?? "所有真题都做过了"}</h2>
+        <h2 className="mt-1 text-[20px] leading-7 font-semibold">{(item ? itemTitle(item) : next?.title) ?? noPaper ?? "所有试卷都做过了"}</h2>
         <p className="mt-1 text-[14px] text-[var(--ink-500)]">
           {item ? (
             <>
@@ -124,7 +124,7 @@ function ContinueCard({ item, next, weakest, exam, noPaper, className }: { item?
             </Link>
           )}
           <Link to="/papers">
-            <Button variant="ghost">全部真题</Button>
+            <Button variant="ghost">全部试卷</Button>
           </Link>
         </div>
       </div>
@@ -387,7 +387,7 @@ export function HomePage() {
 
   // 当前考种一套真题都没收录（日语能力考默认不内置试卷，需要自行导入）：不推荐"下一套"，也不催"本周两套整卷"
   const noPaper = !!index && examPapers.length === 0;
-  const noPaperText = noPaper ? `还没有收录${targetMeta.name}真题` : undefined;
+  const noPaperText = noPaper ? `还没有收录${targetMeta.name}试卷` : undefined;
 
   const firstDay = days?.length ? new Date(`${[...days].sort((a, b) => a.day.localeCompare(b.day))[0].day}T00:00:00`).getTime() : undefined;
   const weakest = (kinds ?? [])

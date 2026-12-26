@@ -26,9 +26,9 @@ function nextJlptDate(from = new Date()): string {
 function stageOf(days: number, weak?: string) {
   if (days <= 0) return { name: "考试日", tip: "放轻松，按平时的节奏答题。听力开始前先把题目扫一遍。" };
   if (days <= 15) return { name: "冲刺", tip: "保持手感：每天一篇阅读、一篇作文或翻译，错题过一遍，不再开新题型。" };
-  if (days <= 60) return { name: "真题", tip: "每周两套整卷限时模考，交卷后逐题看解析，错题和生词当天清掉。" };
+  if (days <= 60) return { name: "整卷", tip: "每周两套整卷限时模考，交卷后逐题看解析，错题和生词当天清掉。" };
   if (days <= 120) return { name: "强化", tip: `专项训练攻克弱项${weak ? `（目前最弱的是${weak}）` : ""}，每周一套整卷检查进度。` };
-  return { name: "基础", tip: "每天背词打底，每周一套真题熟悉题型和节奏，在原卷上做笔记。" };
+  return { name: "基础", tip: "每天背词打底，每周一套试卷熟悉题型和节奏，在原卷上做笔记。" };
 }
 
 function useNow(ms: number) {

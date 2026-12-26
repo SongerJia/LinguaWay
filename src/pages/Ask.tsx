@@ -416,7 +416,7 @@ export function AskPage() {
           sentence: "",
           scenario: "vocab",
           question: singleEn
-            ? `请做词汇卡拆解「${clean}」在${examName}真题中的熟词僻义、常考搭配、同义替换与真题例句。`
+            ? isJa ? `请做词汇卡拆解「${clean}」在${examName}试卷中的常见义、多义用法、搭配与例句。` : `请做词汇卡拆解「${clean}」在${examName}真题中的熟词僻义、常考搭配、同义替换与真题例句。`
             : clean,
         },
       });
@@ -683,16 +683,16 @@ export function AskPage() {
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6">
             <div className="mx-auto flex w-full max-w-[740px] flex-1 flex-col justify-center py-8">
               <h1 className="text-[24px] font-semibold tracking-tight text-[var(--ink)] sm:text-[26px]">
-                真题可视化图解台
+                试卷可视化图解台
               </h1>
               <p className="mt-1 text-[13.5px] text-[var(--ink-500)]">
-                专为 {examName} 真题服务：把绕不开的长难句拆成可展开语法树，把卡壳的难题画成破题推导流
+                专为 {examName} 服务：把绕不开的长难句拆成可展开语法树，把卡壳的难题画成破题推导流
               </p>
 
-              {/* 四大真题服务模式 */}
+              {/* 四大服务模式 */}
               <div
                 role="tablist"
-                aria-label="真题可视化工具"
+                aria-label="试卷可视化工具"
                 className="mt-5 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {MODES.map((m) => {
@@ -741,7 +741,7 @@ export function AskPage() {
                             : "text-[var(--ink-500)] hover:bg-[var(--paper-100)]",
                         )}
                       >
-                        真题作文批改
+                        作文批改
                       </button>
                       <button
                         type="button"
@@ -753,7 +753,7 @@ export function AskPage() {
                             : "text-[var(--ink-500)] hover:bg-[var(--paper-100)]",
                         )}
                       >
-                        真题翻译批改
+                        翻译批改
                       </button>
                     </div>
                     <input
@@ -762,8 +762,8 @@ export function AskPage() {
                       onChange={(e) => setWritePrompt(e.target.value)}
                       placeholder={
                         writeKind === "translation"
-                          ? "粘贴真题翻译原句（选填，用于逐点核查采分点与漏译）"
-                          : "粘贴真题作文题目要求 / 图画主题（选填，用于核查切题度）"
+                          ? "粘贴题目原句或译文（选填，用于逐点核查采分点与漏译）"
+                          : "粘贴作文题目要求 / 图画主题（选填，用于核查切题度）"
                       }
                       className="w-full rounded-[10px] bg-[var(--paper-50)] px-3 py-2 text-[13px] text-[var(--ink)] ring-1 ring-[var(--line-soft)] outline-none focus-visible:outline-none placeholder:text-[var(--ink-500)] focus:ring-[var(--blue)]/45"
                       style={{ outline: "none" }}
@@ -790,7 +790,7 @@ export function AskPage() {
                   placeholder={
                     mode === "sentence"
                       ? isJa
-                        ? "粘贴真题阅读或翻译里看不懂的日语长难句…"
+                        ? "粘贴読解或翻译里看不懂的日语长难句…"
                         : "粘贴真题阅读或翻译里看不懂的英文长难句…"
                       : mode === "question"
                         ? "粘贴做错的题干+选项+原文定位段，或直接问某道题的推理逻辑与篇章脉络…"
@@ -799,8 +799,8 @@ export function AskPage() {
                             ? "粘贴你的译文草稿…"
                             : "粘贴你的作文草稿（Ctrl/Cmd + Enter 提交红笔批改）…"
                           : isJa
-                            ? "输入真题里的生词、多义用法或易混搭配（如 直す / 治す）…"
-                            : "输入真题里的生词、熟词僻义或易混搭配（如 contend / subscribe to）…"
+                            ? "输入试卷里的生词、多义用法或易混搭配（如 直す / 治す）…"
+                            : "输入试卷里的生词、熟词僻义或易混搭配（如 contend / subscribe to）…"
                   }
                   onKeyUp={(e) => {
                     if (
@@ -823,13 +823,13 @@ export function AskPage() {
                   <span className="text-[12px] text-[var(--ink-500)]">
                     {mode === "writing"
                       ? draftWords > 0
-                        ? `已输入 ${draftWords} 词 · 对照真题标准逐句红笔修改`
+                        ? `已输入 ${draftWords} 词 · 对照题目要求逐句红笔修改`
                         : "生成估分章、逐句删改对照与升格范文"
                       : mode === "sentence"
                         ? "生成「主干脊柱 + 可折叠父子语法树」"
                         : mode === "question"
                           ? "生成「四阶破题推导流」或「篇章行文脉络图」"
-                          : "生成「本句语境义 + 真题同义替换词卡」"}
+                          : "生成「本句语境义 + 同义替换词卡」"}
                   </span>
                   <button
                     type="button"
@@ -905,11 +905,11 @@ export function AskPage() {
                 )}
               </div>
 
-              {/* 真题卷面分屏直达（最推荐主路径） */}
+              {/* 卷面分屏直达（最推荐主路径） */}
               {recent.length > 0 && (
                 <div className="mt-7 border-t border-[var(--line-soft)] pt-5">
                   <p className="text-[12.5px] font-medium text-[var(--ink-700)]">
-                    更推荐直接打开真题卷面分屏提问：AI 自动读取整套原卷与你的选项，图解里的题号与定位句点击即跳回原卷
+                    更推荐直接打开试卷卷面分屏提问：AI 自动读取整套原卷与你的选项，图解里的题号与定位句点击即跳回原卷
                   </p>
                   <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                     {recent.map((p) => {

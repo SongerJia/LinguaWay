@@ -107,7 +107,7 @@ export function WelcomePage() {
         </div>
 
         <h1 className="mt-16 font-serif text-[76px] leading-[0.98] font-bold tracking-[-0.02em] sm:text-[112px] lg:mt-24 lg:text-[132px]">
-          真题，
+          试卷，
           <br />
           <span className="relative inline-block">
             <span aria-hidden className="absolute -inset-x-2 bottom-[0.08em] h-[0.42em] -skew-x-6 bg-[#ffd84d]" />

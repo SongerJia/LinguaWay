@@ -517,7 +517,7 @@ export function DigestPage() {
       {!activeWords.length ? (
         <div className="card p-10 text-center">
           <p className="text-[15px] text-[var(--ink-700)]">
-            还没有可自检的单词，先选一本词书或在真题里点词加入生词本。
+            还没有可自检的单词，先选一本词书或在试卷里点词加入生词本。
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link to="/books">

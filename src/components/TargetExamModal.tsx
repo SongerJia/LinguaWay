@@ -97,7 +97,7 @@ export function TargetExamModal({
       onClose={handleClose}
       width={540}
       title="选择你的备考目标"
-      description={`设定后，全站真题、专项、听力精练、${activeProfile().hasSpeaking ? "口语、" : ""}错题本与统计均会聚焦该考种；日后可随时在左侧边栏底部或设置中切换。`}
+      description={`设定后，全站试卷、专项、听力精练、${activeProfile().hasSpeaking ? "口语、" : ""}错题本与统计均会聚焦该考种；日后可随时在左侧边栏底部或设置中切换。`}
       footer={
         <>
           <Button onClick={handleClose} disabled={saving}>

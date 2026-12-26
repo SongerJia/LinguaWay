@@ -111,7 +111,7 @@ export function VocabPage() {
   };
 
   const exportCsv = () => {
-    const rows = [["单词", "音标", "真题核心释义", "完整词典释义", "出处及本句考义", "加入时间", "状态"]];
+    const rows = [["单词", "音标", "核心释义", "完整词典释义", "出处及本句考义", "加入时间", "状态"]];
     for (const it of list) {
       const e = entries.get(it.word);
       const c = cardMap.get(it.word);
@@ -135,7 +135,7 @@ export function VocabPage() {
       <WordsTabs />
       <PageHeader
         title="生词本"
-        desc={`共 ${items.length} 个词${dueCount ? ` · ${dueCount} 个待复习` : ""}。默认优先呈现真题高频核心考义，并保留真题原句语境考义。`}
+        desc={`共 ${items.length} 个词${dueCount ? ` · ${dueCount} 个待复习` : ""}。默认优先呈现常见核心考义，并保留原句语境考义。`}
         actions={
           <>
             <Link to="/review">
@@ -223,10 +223,10 @@ export function VocabPage() {
         <EmptyState
           icon={<BookBookmark className="size-[22px]" />}
           title="生词本还是空的"
-          desc="去做一套真题，点击不认识的单词，再点「加入生词本」。"
+          desc="去做一套试卷，点击不认识的单词，再点「加入生词本」。"
           action={
             <Link to="/papers">
-              <Button variant="primary">去真题训练</Button>
+              <Button variant="primary">去试卷训练</Button>
             </Link>
           }
         />
@@ -312,7 +312,7 @@ export function VocabPage() {
                         <div className="flex gap-2">
                           <Button size="sm" type="submit">保存</Button>
                           <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(null)}>取消</Button>
-                          <span className="self-center text-[12px] text-[var(--ink-500)]">留空就用回真题核心释义</span>
+                          <span className="self-center text-[12px] text-[var(--ink-500)]">留空就用回核心释义</span>
                         </div>
                       </form>
                     ) : (
@@ -322,9 +322,9 @@ export function VocabPage() {
                             <div className="rounded-[10px] bg-white px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--blue-line)]">
                               <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[12px]">
                                 <span className="rounded-[4px] bg-[var(--blue-tint)] px-1.5 py-[1px] font-semibold text-[var(--blue)]">
-                                  {it.meaning ? "自定常用释义" : e.ctx ? "语境释义 · 常见释义" : "真题常见释义"}
+                                  {it.meaning ? "自定常用释义" : e.ctx ? "语境释义 · 常见释义" : "常见释义"}
                                 </span>
-                                {e.n ? <span className="text-[var(--ink-500)]">在本站 {e.n} 套真题中出现</span> : null}
+                                {e.n ? <span className="text-[var(--ink-500)]">在 {e.n} 套试卷中出现</span> : null}
                               </div>
                               <DefinitionLines lines={coreLines(e, 3)} />
                             </div>
@@ -360,7 +360,7 @@ export function VocabPage() {
                     )}
                     {it.sources.length > 0 && (
                       <div className="space-y-2">
-                        <div className="tag-paper">真题出处</div>
+                        <div className="tag-paper">试卷出处</div>
                         {it.sources.map((s, i) => (
                           <div key={i} className="card px-3.5 py-2.5">
                             <HighlightSentence sentence={s.sentence} word={it.word} className="serif text-[15px] leading-relaxed" />

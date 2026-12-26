@@ -608,9 +608,9 @@ export function ReviewPage() {
                     <div className="rounded-[10px] bg-[var(--paper-50)] px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--blue-line)]">
                       <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[12px]">
                         <span className="rounded-[4px] bg-[var(--blue-tint)] px-1.5 py-[1px] font-semibold text-[var(--blue)]">
-                          {entry.ctx ? "语境释义 · 常见释义" : "真题常见释义"}
+                          {entry.ctx ? "语境释义 · 常见释义" : "常见释义"}
                         </span>
-                        {entry.n ? <span className="text-[var(--ink-500)]">考过 {entry.n} 套真题</span> : null}
+                        {entry.n ? <span className="text-[var(--ink-500)]">在 {entry.n} 套试卷中出现</span> : null}
                       </div>
                       <DefinitionLines lines={coreLines(entry, 3)} />
                     </div>
@@ -639,7 +639,7 @@ export function ReviewPage() {
               <WordContext word={item.word} sources={sources} entry={entry} />
             ) : activeExample?.s ? (
               <div className="mt-4 border-t border-[var(--line-soft)] pt-3.5">
-                <div className="mb-1.5 text-[12px] font-semibold text-[var(--ink-500)]">历年真题原句语境</div>
+                <div className="mb-1.5 text-[12px] font-semibold text-[var(--ink-500)]">试卷原句语境</div>
                 <div className="rounded-[10px] bg-[var(--paper-50)] px-3.5 py-2.5 ring-1 ring-[var(--line-soft)]">
                   <HighlightSentence sentence={activeExample.s} word={activeExample.f || item.word} className="serif text-[15px] leading-[1.65] text-[var(--ink)]" />
                   {activeExample.z && <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--ink-700)]">{activeExample.z}</p>}

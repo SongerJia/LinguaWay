@@ -31,6 +31,7 @@ import { bumpDay } from "@/lib/db";
 import { addToVocab } from "@/lib/learning";
 import { isIeltsExam, isListeningKind } from "@/lib/papers";
 import { useSettings } from "@/lib/settings";
+import { getActiveLang } from "@/lib/lang";
 import { getTargetMeta, resolveTargetExam } from "@/lib/targetExam";
 import { findTrans, sentenceKey } from "@/lib/trans";
 import { cn, formatDuration } from "@/lib/utils";
@@ -408,7 +409,7 @@ export function ListeningDrillPage() {
             <EmptyState
               icon={<Headphones className="size-[22px]" />}
               title={`${targetMeta.name}不设听力科目`}
-              desc="当前备考目标无需听力精听训练；你可以前往「专项训练」练阅读/翻译/写作，或在左侧边栏底部切换备考目标。"
+              desc={targetExam.startsWith("jlpt") ? "当前备考目标无需精听训练；你可以前往「专项训练」练文字・語彙、文法与読解，或在左侧边栏底部切换备考目标。" : "当前备考目标无需听力精听训练；你可以前往「专项训练」练阅读/翻译/写作，或在左侧边栏底部切换备考目标。"}
             />
           </>
         ) : !paperParam ? (
@@ -416,7 +417,7 @@ export function ListeningDrillPage() {
           <div>
             <PageHeader
               title="听力精练"
-              desc={`当前目标：${targetMeta.name} · 逐句听清真题原声、关键词填空与跟读对比。`}
+              desc={`当前目标：${targetMeta.name} · 逐句听清${targetExam.startsWith("jlpt") ? "聴解" : "真题"}原声、关键词填空与跟读对比。`}
               actions={
                 catalog.length > 0 ? (
                   <Button
@@ -443,8 +444,8 @@ export function ListeningDrillPage() {
 
             {!catalogLoading && !catalogError && catalog.length === 0 && (
               <EmptyState
-                title={targetExam.startsWith("jlpt") ? "暂无可精练的日语听力真题" : "暂无可精练听力真题"}
-                desc={targetExam.startsWith("jlpt") ? "把 JLPT 聴解原声和文本按素材格式导入后，这里会出现可精练的篇章。" : "请先确认当前备考目标的数据包已完整加载。"}
+                title={targetExam.startsWith("jlpt") ? "暂无可精练的聴解材料" : "暂无可精练听力真题"}
+                desc={targetExam.startsWith("jlpt") ? "导入带音频与逐句时间轴（可用 npm run align:srt 生成）的 JLPT 聴解材料后，这里会出现可精练的篇章。" : "请先确认当前备考目标的数据包已完整加载。"}
               />
             )}
 
@@ -524,7 +525,7 @@ export function ListeningDrillPage() {
                     ))}
                   </div>
                   <span className="text-[13px] text-[var(--ink-500)]">
-                    共 <span className="num font-medium text-[var(--ink)]">{catalog.length}</span> 套带逐句原声真题
+                    共 <span className="num font-medium text-[var(--ink)]">{catalog.length}</span> 套带逐句原声试卷
                   </span>
                 </div>
 
@@ -1580,7 +1581,7 @@ function SingleLineWorkbench({
                   <span className="block h-3 w-3/5 rounded-full bg-[var(--paper-200)]" />
                 </div>
                 <Button size="sm" className="mt-4" onClick={() => setViewMode("text")}>
-                  <Eye className="size-3.5" /> 揭开英文原文
+                  <Eye className="size-3.5" /> {getActiveLang() === "ja" ? "揭开日语原文" : "揭开英文原文"}
                 </Button>
               </div>
             )}
@@ -1590,7 +1591,7 @@ function SingleLineWorkbench({
                 <p className="serif text-[19px] leading-[1.75] text-[var(--ink)]">
                   <WordText text={curLine.text} />
                 </p>
-                <p className="mt-2 text-[12px] text-[var(--ink-400)]">点击任意英文单词可实时查词、记入生词本或问 AI 助教</p>
+                <p className="mt-2 text-[12px] text-[var(--ink-400)]">{getActiveLang() === "ja" ? "点击任意日语词可实时查词、记入生词本或问 AI 助教" : "点击任意英文单词可实时查词、记入生词本或问 AI 助教"}</p>
               </div>
             )}
 

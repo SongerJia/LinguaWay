@@ -105,7 +105,7 @@ function EmptySheet() {
         desc="交卷后做错的题会自动收进来，重做对两次就移出。"
         action={
           <Link to="/papers">
-            <Button variant="primary">去做一套真题</Button>
+            <Button variant="primary">去做一套试卷</Button>
           </Link>
         }
       />

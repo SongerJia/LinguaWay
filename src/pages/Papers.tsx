@@ -240,7 +240,7 @@ export function PapersPage() {
             <EmptyState
               icon={<FileText className="size-[22px]" />}
               title={`还没有收录${examName}`}
-              desc={IS_TAURI ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 与 .words.json），或直接把文件拖到窗口；格式见 docs/试卷数据格式.md。" : "真题导入方法见 docs/试卷数据格式.md。"}
+              desc={IS_TAURI ? "点右上角「导入本地试卷」选择 JSON / PDF（PDF 旁要有同名 .json 与 .words.json），或直接把文件拖到窗口；格式见 docs/试卷数据格式.md。" : "试卷导入方法见 docs/试卷数据格式.md。"}
               action={IS_TAURI ? <ImportLocalPapers /> : undefined}
             />
           )}

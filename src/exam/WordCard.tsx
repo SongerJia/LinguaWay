@@ -708,8 +708,8 @@ export function WordCard({
                 <div>
                   {result.entry.k && (
                     <div className="mb-0.5 flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-500)]">
-                      <span className="rounded-[4px] bg-[var(--paper-100)] px-1.5 py-[1px] font-semibold text-[var(--ink-700)]">真题高频义</span>
-                      {result.entry.n ? <span>考过 {result.entry.n} 套真题</span> : null}
+                      <span className="rounded-[4px] bg-[var(--paper-100)] px-1.5 py-[1px] font-semibold text-[var(--ink-700)]">常见核心义</span>
+                      {result.entry.n ? <span>在 {result.entry.n} 套试卷中出现</span> : null}
                     </div>
                   )}
                   <BriefSenses lines={coreLines(result.entry, 3)} max={3} className="flex-col !items-start gap-y-0.5" />

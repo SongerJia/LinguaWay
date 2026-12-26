@@ -304,7 +304,7 @@ function ExplainPanel({ paper, answers, elapsed, onJump }: { paper: Paper; answe
           );
         })}
         <p className="text-[13px] leading-5 text-[var(--ink-500)]">
-          解析整理自各套真题的官方解析{aiCount ? `；其中 ${aiCount} 题官方解析缺失或残缺，由 AI 补写，标了「AI 解析」，仅供参考` : ""}。写作和翻译的参考范文在「作答」里。
+          解析整理自试卷{aiCount ? `；其中 ${aiCount} 题由 AI 补写，标了「AI 解析」，仅供参考` : ""}。主观题的参考范文在「作答」里。
         </p>
       </div>
     </div>
@@ -459,7 +459,7 @@ function AnswerBox({
       {onGrade && (
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[12px] text-[var(--ink-500)]">
-            {text.trim().length < 10 ? "写满一句后可呼叫红笔批改" : "对照真题要求逐句批改与升格"}
+            {text.trim().length < 10 ? "写满一句后可呼叫红笔批改" : "对照题目要求逐句批改与升格"}
           </span>
           <button
             type="button"

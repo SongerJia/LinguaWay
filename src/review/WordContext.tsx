@@ -76,7 +76,7 @@ export function WordContext({ word, sources, entry }: { word: string; sources: V
     <div className="mt-4 space-y-4 border-t border-dashed border-[var(--line-control)] pt-4">
       {sources.length > 0 && (
         <section>
-          <h3 className="t-label mb-1.5">真题原句</h3>
+          <h3 className="t-label mb-1.5">试卷原句</h3>
           <ul className="space-y-2.5">
             {sources.map((s, i) => (
               <li key={i} className="text-[15px] leading-6">

@@ -183,7 +183,7 @@ export function SettingsPage() {
       </Group>
 
       <Group title="备考目标" id="target">
-        <Row title="唯一备考目标" desc={`切换后，全站真题、专项、听力精练、${langProfile.hasSpeaking ? "口语与" : ""}统计均自动聚焦该考种，并匹配对应词书`}>
+        <Row title="唯一备考目标" desc={`切换后，全站试卷、专项、听力精练、${langProfile.hasSpeaking ? "口语与" : ""}统计均自动聚焦该考种，并匹配对应词书`}>
           <div className="flex flex-wrap gap-1.5">
             {targetExamsFor(lang).map((t) => (
               <button
@@ -386,7 +386,7 @@ export function SettingsPage() {
             （CC BY 4.0）。
           </p>
           <p>日语例句为内置教学例句，AI 生成内容仅供参考。记忆算法使用 FSRS。</p>
-          <p>标"示例"的试卷是按真题题型原创的模拟题，只用于演示功能。</p>
+          <p>标"示例"的试卷是按考试题型原创的模拟题，只用于演示功能。</p>
         </div>
         <UpdaterCheck />
       </Group>

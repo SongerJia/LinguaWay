@@ -101,7 +101,7 @@ export function SpellCard({ word, entry, mode, onResult }: { word: string; entry
         <>
           {entry?.k && (
             <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--blue-tint)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--blue)]">
-              <span>真题核心义</span>
+              <span>核心释义</span>
               {entry.n ? <span className="font-normal text-[var(--ink-500)]">· {entry.n}套</span> : null}
             </div>
           )}
