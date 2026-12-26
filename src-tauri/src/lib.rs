@@ -152,7 +152,7 @@ fn set_papers_dir(app: AppHandle, dir: Option<String>) -> Result<PapersDirInfo, 
             }
             // 盘符根（C:\）或 / 不要当资料库：至少要有一个真正的文件夹名
             if !p.components().any(|c| matches!(c, Component::Normal(_))) {
-                return Err("不能把盘符根目录当资料库，请选一个具体的文件夹（例如 D:\\语之道资料库）".into());
+                return Err("不能把盘符根目录当资料库，请选一个具体的文件夹（例如 D:\\LinguaWay资料库）".into());
             }
             fs::create_dir_all(p).map_err(|e| format!("建不了这个文件夹（检查权限 / 磁盘）：{e}"))?;
             let probe = p.join(".yz-write-test");
@@ -473,7 +473,7 @@ mod tests {
 
     fn tmp(tag: &str) -> PathBuf {
         let n = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let d = std::env::temp_dir().join(format!("yuzhidao-test-{tag}-{n}"));
+        let d = std::env::temp_dir().join(format!("linguaway-test-{tag}-{n}"));
         fs::create_dir_all(&d).unwrap();
         d
     }

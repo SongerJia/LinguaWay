@@ -106,7 +106,7 @@ export function WelcomePage() {
       <div className="relative mx-auto max-w-[1180px] px-6 pt-8 pb-16 sm:px-10">
         <div className="flex items-center gap-2">
           <LogoMark className="size-7" />
-          <span className="font-serif text-[18px] font-semibold">语之道</span>
+          <span className="font-serif text-[18px] font-semibold">LinguaWay</span>
         </div>
 
         <h1 className="mt-16 font-serif text-[76px] leading-[0.98] font-bold tracking-[-0.02em] sm:text-[112px] lg:mt-24 lg:text-[132px]">

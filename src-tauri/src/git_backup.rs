@@ -251,7 +251,7 @@ fn sync_core(repo_dir: &Path, cfg: &GitCfg, token: &str, files: &[(String, Vec<u
                 return Ok(SyncResult { commit: short(c.id()), unchanged: true });
             }
         }
-        let sig = Signature::now("语之道备份", "backup@yuzhidao.local").map_err(|e| format!("签名失败：{e}"))?;
+        let sig = Signature::now("LinguaWay备份", "backup@linguaway.local").map_err(|e| format!("签名失败：{e}"))?;
         let tree = repo.find_tree(tree_oid).map_err(|e| format!("读 tree 失败：{e}"))?;
         let parents: Vec<&git2::Commit> = parent.iter().collect();
         let new_oid = repo
@@ -413,7 +413,7 @@ pub fn git_backup_sync(
     });
     let account_json = serde_json::json!({ "name": account, "lastDevice": dev, "updatedAt": exported_at });
     let readme = format!(
-        "# 语之道 · 学习数据备份\n\n这个仓库由「语之道」桌面版自动维护：每台设备把当前语言的学习数据快照放在 `<语言>/<设备>/backup.json`。\n\n- `en/` 英语、`ja/` 日语；每台设备一个文件，互不覆盖。\n- 换机恢复：语之道 → 设置 → 数据 → Git 云备份 → 「从仓库恢复」。\n- 请保持本仓库为**私有**仓库；如开启了备份口令加密，`backup.json` 的内容是密文（`yzenc:v1:...`），口令不在仓库里。\n- 最后更新：{exported_at}（{account}）\n\n"
+        "# LinguaWay · 学习数据备份\n\n这个仓库由「LinguaWay」桌面版自动维护：每台设备把当前语言的学习数据快照放在 `<语言>/<设备>/backup.json`。\n\n- `en/` 英语、`ja/` 日语；每台设备一个文件，互不覆盖。\n- 换机恢复：LinguaWay → 设置 → 数据 → Git 云备份 → 「从仓库恢复」。\n- 请保持本仓库为**私有**仓库；如开启了备份口令加密，`backup.json` 的内容是密文（`yzenc:v1:...`），口令不在仓库里。\n- 最后更新：{exported_at}（{account}）\n\n"
     );
     let files: Vec<(String, Vec<u8>)> = vec![
         (format!("{lang}/{dev}/backup.json"), payload.into_bytes()),
@@ -446,7 +446,7 @@ mod tests {
 
     fn tmp(tag: &str) -> PathBuf {
         let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let d = std::env::temp_dir().join(format!("yuzhidao-git-test-{tag}-{n}"));
+        let d = std::env::temp_dir().join(format!("linguaway-git-test-{tag}-{n}"));
         fs::create_dir_all(&d).unwrap();
         d
     }
@@ -527,7 +527,7 @@ mod tests {
         let cfg = cfg_for(&remote, "dev");
         let repo = open_repo(&d.join("repo"), &cfg).unwrap();
         assert!(fetch_remote_tip(&repo, &cfg, "t").unwrap().is_none());
-        assert!(valid_remote("https://github.com/me/yuzhidao-backup.git"));
+        assert!(valid_remote("https://github.com/me/linguaway-backup.git"));
         assert!(valid_remote("file:///C:/x/y.git"));
         assert!(!valid_remote("git@github.com:me/x.git"));
         assert!(!valid_remote("https://"));

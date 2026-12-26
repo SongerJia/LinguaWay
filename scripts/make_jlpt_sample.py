@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成「语之道」自制的 JLPT N3 迷你样卷（原创内容，不是 JLPT 真题）。
+"""生成「LinguaWay」自制的 JLPT N3 迷你样卷（原创内容，不是 JLPT 真题）。
 
 产出（都在 public/papers/ 下，该目录不进版本库）：
   public/papers/pdf/jlpt-n3-sample.pdf          原卷（reportlab 画，嵌入系统日语字体）
@@ -277,8 +277,8 @@ def build_pdf(pdf_path: Path, font_path: str):
     pdfmetrics.registerFont(TTFont("JPSample", font_path, subfontIndex=sub))
 
     c = canvas.Canvas(str(pdf_path), pagesize=A4)
-    c.setTitle("语之道 · JLPT N3 迷你样卷（自制示例）")
-    c.setAuthor("语之道")
+    c.setTitle("LinguaWay · JLPT N3 迷你样卷（自制示例）")
+    c.setAuthor("LinguaWay")
     s = Sheet(c, "JPSample")
 
     # 卷头
@@ -353,7 +353,7 @@ def main():
         "label": "示例",
         "sample": True,
         "title": "JLPT N3 迷你样卷（自制示例）",
-        "note": "本卷为「语之道」自制的日语样卷：原创内容、非 JLPT 真题；共 11 题（文字・語彙 4、文法 3、読解 2、聴解 2），不含听力音频，用于演示日语卷面与题型。",
+        "note": "本卷为「LinguaWay」自制的日语样卷：原创内容、非 JLPT 真题；共 11 题（文字・語彙 4、文法 3、読解 2、聴解 2），不含听力音频，用于演示日语卷面与题型。",
         "durationMinutes": 30,
         "pdf": {"src": f"/papers/pdf/{PID}.pdf", "words": f"/papers/pdf/{PID}.words.json"},
         "sections": [],

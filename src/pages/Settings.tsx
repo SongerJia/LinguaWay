@@ -132,7 +132,7 @@ export function SettingsPage() {
 
   const doExport = async () => {
     const data = await exportBackup();
-    downloadText(`语之道-备份-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), "application/json");
+    downloadText(`LinguaWay-备份-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), "application/json");
     setMsg("备份文件已下载");
   };
 
@@ -171,7 +171,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-2xl">
+    <div className="w-full">
       <PageHeader title="设置" />
       {!IS_PREVIEW && <Account />}
 
@@ -355,7 +355,14 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.3.3（单机版）</p>
+          <p>LinguaWay v0.4.0（单机版）</p>
+          <p>
+            开源项目：{" "}
+            <a className="text-primary hover:underline" href="https://github.com/SongerJia/CETPath-fork" target="_blank" rel="noopener noreferrer">
+              github.com/SongerJia/CETPath-fork
+            </a>
+            （欢迎提 Issue 与 Star）
+          </p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">

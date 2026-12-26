@@ -5,7 +5,7 @@
 ## 一、仓库里放什么
 
 ```
-yuzhidao-backup/                    ← 用户自己的**私有**仓库
+linguaway-backup/                    ← 用户自己的**私有**仓库
 ├─ README.md                        ← 自动生成（说明 + 最后更新时间）
 ├─ account.json                     ← { name, lastDevice, updatedAt }
 ├─ en/<deviceId>/backup.json        ← 英语快照（exportBackup() 的 JSON，或 yzenc:v1 密文）
@@ -22,7 +22,7 @@ yuzhidao-backup/                    ← 用户自己的**私有**仓库
 
 设置 → 数据 → 「Git 云备份（安装版）」：
 
-1. 仓库地址：`https://github.com/<你>/yuzhidao-backup.git`（建议新建一个**私有**仓库；Gitee / GitLab / 自建 Git 的 HTTPS 地址也走同一套）
+1. 仓库地址：`https://github.com/<你>/linguaway-backup.git`（建议新建一个**私有**仓库；Gitee / GitLab / 自建 Git 的 HTTPS 地址也走同一套）
 2. 分支：默认 `main`；用户名：GitHub 用户名（或 `x-access-token`）
 3. 访问令牌：GitHub **fine-grained PAT**，只授权这个备份仓库的 `Contents: Read and write`
 4. 备份口令（可选，建议开）：设置 → 打开「备份内容用口令加密」→ 填口令；之后 `backup.json` 写的是 `yzenc:v1:<salt>:<iv>:<密文>`（PBKDF2-SHA256 21 万次 → AES-256-GCM）。口令请记牢，忘了就恢复不了
@@ -44,7 +44,7 @@ yuzhidao-backup/                    ← 用户自己的**私有**仓库
 
 1. fetch 远端分支 → 把本地缓存分支**硬对齐**到远端最新提交（本地只是缓存，不做合并）
 2. 写 `backup.json / meta.json / account.json / README.md` → add → 若树和父提交相同返回 `unchanged`
-3. commit（作者「语之道备份」）→ push；被拒（期间别的设备推过）就回到第 1 步重试，最多 3 次
+3. commit（作者「LinguaWay备份」）→ push；被拒（期间别的设备推过）就回到第 1 步重试，最多 3 次
 4. push 成功返回短 commit id
 
 ## 四、换机恢复

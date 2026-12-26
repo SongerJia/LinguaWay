@@ -2,7 +2,7 @@ import { AuthGate } from "./AuthGate";
 import { activeProfile } from "@/lib/lang";
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigation } from "react-router";
-import { ArrowsLeftRight, GithubLogo, SidebarSimple } from "@phosphor-icons/react";
+import { ArrowsLeftRight, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { pendingCounts } from "@/lib/learning";
 import { backfillMastery, useMistakes } from "@/lib/mistakes";
 import { isIeltsExam } from "@/lib/papers";
@@ -88,14 +88,14 @@ function Quiet({ to, label, icon, collapsed }: { to: string; label: string; icon
       title={label}
       className={({ isActive }) =>
         cn(
-          "flex min-h-10 items-center rounded-[10px] text-[13px] transition-colors",
-          collapsed ? "flex-col justify-center gap-1 py-1.5" : "gap-3 px-3 py-2",
+          "flex min-h-9 flex-1 items-center rounded-[10px] text-[13px] transition-colors",
+          collapsed ? "flex-col justify-center gap-1 py-1.5" : "justify-center gap-1.5 px-2 py-2",
           isActive ? "bg-white text-[var(--ink)] shadow-[var(--elev-1)]" : "text-[var(--ink-500)] hover:bg-white/70 hover:text-[var(--ink)]",
         )
       }
     >
       <PixelIcon name={icon} size={18} />
-      {collapsed ? <span className="text-[11px] leading-none whitespace-nowrap">{label.replace("学习", "")}</span> : label}
+      {collapsed ? <span className="text-[11px] leading-none whitespace-nowrap">{label.replace("学习", "")}</span> : <span className="leading-none whitespace-nowrap">{label}</span>}
     </NavLink>
   );
 }
@@ -193,6 +193,18 @@ export function Layout() {
     return () => clearTimeout(t);
   }, []);
 
+  // 侧边栏收起快捷键：Ctrl/Cmd + B（不需要在导航里占一个「收起」点击项）
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setCollapsed((v) => !v);
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [setCollapsed]);
+
   const groups: { title: string; items: NavItem[] }[] = [
     {
       title: "做题",
@@ -229,9 +241,9 @@ export function Layout() {
         className="no-print fixed top-[var(--memdb-h)] bottom-0 left-0 z-30 flex flex-col overflow-hidden bg-[var(--paper-50)] px-2.5 py-4 shadow-[inset_-1px_0_0_rgba(28,35,48,0.07),4px_0_16px_-12px_rgba(28,35,48,0.25)] transition-[width] duration-200 ease-out"
         style={{ width }}
       >
-        <NavLink to="/" className={cn("mb-4 flex flex-none items-center gap-2.5", collapsed ? "justify-center" : "px-2")} title="语之道">
+        <NavLink to="/" className={cn("mb-4 flex flex-none items-center gap-2.5", collapsed ? "justify-center" : "px-2")} title="LinguaWay">
           <LogoMark className="flex-none" />
-          {!collapsed && <span className="text-[17px] leading-none font-semibold tracking-[0.04em] whitespace-nowrap">语之道</span>}
+          {!collapsed && <span className="text-[17px] leading-none font-semibold tracking-[0.04em] whitespace-nowrap">LinguaWay</span>}
         </NavLink>
 
         <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col" aria-label="主导航">
@@ -246,38 +258,32 @@ export function Layout() {
         </nav>
 
         <div className="mt-2 flex flex-none flex-col gap-2 border-t border-[var(--line-soft)] pt-3">
+          <nav className={cn("flex gap-1", collapsed ? "flex-col" : "flex-row")} aria-label="更多">
+            <Quiet to="/stats" label="学习统计" icon="graph" collapsed={collapsed} />
+            <Quiet to="/settings" label="设置" icon="ruler" collapsed={collapsed} />
+          </nav>
           <TargetBadge
             collapsed={collapsed}
             target={targetMeta}
             examDate={settings.examDate}
             onClick={() => setTargetModalOpen(true)}
           />
-          <nav className={cn("flex flex-col", collapsed ? "gap-1" : "gap-0.5")} aria-label="更多">
-            <Quiet to="/stats" label="学习统计" icon="graph" collapsed={collapsed} />
-            <Quiet to="/settings" label="设置" icon="ruler" collapsed={collapsed} />
-            <a
-              href="https://github.com/SongerJia/CETPath-fork"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="GitHub 开源仓库 语之道"
-              className={cn("flex min-h-9 items-center rounded-[10px] text-[13px] text-[var(--ink-500)] transition-colors hover:bg-white/70 hover:text-[var(--ink)]", collapsed ? "flex-col justify-center gap-1 py-1.5" : "gap-3 px-3 py-1.5")}
-            >
-              <GithubLogo className="size-[18px]" weight="duotone" />
-              {collapsed ? <span className="text-[11px] leading-none">GitHub</span> : "GitHub 开源"}
-            </a>
-          </nav>
-          <button
-            type="button"
-            onClick={() => setCollapsed(!collapsed)}
-            className={cn("flex min-h-9 items-center gap-3 rounded-[10px] py-1.5 text-[13px] text-[var(--ink-500)] transition-colors hover:bg-white/70 hover:text-[var(--ink)]", collapsed ? "justify-center" : "px-3")}
-            aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
-            title={collapsed ? "展开侧边栏" : "收起侧边栏"}
-          >
-            <SidebarSimple className={cn("size-[18px]", collapsed && "-scale-x-100")} />
-            {!collapsed && "收起"}
-          </button>
         </div>
       </aside>
+
+      {/* 收起/展开：鼠标移到侧边栏右边缘才浮现的小把手，不占导航列表；也支持 Ctrl/Cmd + B */}
+      <button
+        type="button"
+        onClick={() => setCollapsed(!collapsed)}
+        aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+        title={`${collapsed ? "展开" : "收起"}侧边栏（Ctrl+B）`}
+        className="no-print group fixed top-1/2 z-40 flex h-16 w-3 -translate-y-1/2 items-center justify-center rounded-r-lg transition-[left,width] duration-200 hover:w-7"
+        style={{ left: width - 6 }}
+      >
+        <span className="flex size-5 items-center justify-center rounded-full bg-[var(--paper-50)] text-[var(--ink-500)] opacity-0 shadow-[var(--elev-1)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {collapsed ? <CaretRight className="size-3" /> : <CaretLeft className="size-3" />}
+        </span>
+      </button>
 
       <NavProgress />
       <main key={pathname} className="page-in mx-auto w-full max-w-[1120px] px-5 pt-8 pb-16 md:px-10 md:pt-10">

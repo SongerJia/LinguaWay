@@ -42,7 +42,7 @@ export async function importBackup(json: unknown) {
     tables?: Record<string, unknown[]>;
     studioProgress?: Partial<StudioProgress>;
   };
-  if (data?.app !== "yingyu-zhidao" || !data.tables) throw new Error("这不是语之道的备份文件");
+  if (data?.app !== "yingyu-zhidao" || !data.tables) throw new Error("这不是LinguaWay的备份文件");
   // 每种语言有独立的本地库：旧备份没有 language 字段，按英语处理
   const backupLang = data.language === "ja" ? "ja" : "en";
   const currentLang = getActiveLang();

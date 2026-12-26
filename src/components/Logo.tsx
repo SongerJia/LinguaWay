@@ -29,7 +29,7 @@ export function Logo() {
   return (
     <div className="flex items-center gap-2.5">
       <LogoMark />
-      <span className="text-lg font-semibold tracking-tight">语之道</span>
+      <span className="text-lg font-semibold tracking-tight">LinguaWay</span>
     </div>
   );
 }

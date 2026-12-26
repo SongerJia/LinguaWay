@@ -52,8 +52,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "icons/*.png"],
       manifest: {
-        name: "语之道",
-        short_name: "语之道",
+        name: "LinguaWay",
+        short_name: "LinguaWay",
         description: "真题与背单词打通的英语、日语学习工具",
         lang: "zh-CN",
         theme_color: "#eef3fc",

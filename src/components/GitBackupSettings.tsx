@@ -157,7 +157,7 @@ export function GitBackupSettings() {
 
       <div className="mt-4 grid max-w-2xl gap-2.5">
         <Line label="仓库地址">
-          <input className={inputCls} placeholder="https://github.com/<你>/yuzhidao-backup.git" value={remote} onChange={(e) => setRemote(e.target.value)} spellCheck={false} />
+          <input className={inputCls} placeholder="https://github.com/<你>/linguaway-backup.git" value={remote} onChange={(e) => setRemote(e.target.value)} spellCheck={false} />
         </Line>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <Line label="分支">

@@ -168,7 +168,7 @@ export async function syncGitBackup(force = false): Promise<SyncOutcome> {
       encrypted,
       exportedAt: now,
       account: accountName(),
-      message: `语之道自动备份 ${dt}（${lang === "ja" ? "日语" : "英语"}）`,
+      message: `LinguaWay自动备份 ${dt}（${lang === "ja" ? "日语" : "英语"}）`,
     });
     localStorage.setItem(langKey("hash"), hash);
     saveLast({ at: now, ok: true, commit: res.commit, message: res.unchanged ? "没有变化" : "已同步" });

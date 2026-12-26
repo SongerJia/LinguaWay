@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""从日语试卷 PDF（横排、有文字层）+ 答案，生成「语之道」试卷 JSON 与词框 .words.json。
+"""从日语试卷 PDF（横排、有文字层）+ 答案，生成「LinguaWay」试卷 JSON 与词框 .words.json。
 
 定位：给「自己合法持有的日语卷子」用的命令行导入工具（对齐英语的 import_cet.py）。
 不是 OCR：PDF 必须有文字层（扫描件请先 OCR）；按版式启发式识别「問題N 标题 / 题目编号. / 1 2 3 4 选项 / 読解短文」。
@@ -283,7 +283,7 @@ def parse_pdf(pdf_path: Path, answers: dict[str, str], notes: list[str]) -> list
 
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    ap = argparse.ArgumentParser(description="从日语试卷 PDF 生成语之道试卷 JSON + 词框")
+    ap = argparse.ArgumentParser(description="从日语试卷 PDF 生成LinguaWay试卷 JSON + 词框")
     ap.add_argument("pdf", help="试卷 PDF（横排、有文字层）")
     ap.add_argument("--exam", default="jlpt-n3", help="考试 id：jlpt-n1 … jlpt-n5")
     ap.add_argument("--id", dest="pid", default=None, help="试卷 id（默认 = PDF 文件名）")
