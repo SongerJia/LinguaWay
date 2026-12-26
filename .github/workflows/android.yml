@@ -70,11 +70,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # 生成的 Android 工程是 compileSdk/targetSdk 37、gradle 9.9.2、AGP 9.5.2，NDK 用 27.0.12077973
+      # 生成的 Android 工程使用 compileSdk/targetSdk 36（android-37 在 sdkmanager 仓库里还不可用）
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.0.12077973"
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973"
 
       - name: Export NDK_HOME
         run: echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
