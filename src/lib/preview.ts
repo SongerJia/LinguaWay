@@ -877,8 +877,6 @@ async function handle(path: string, body: Ctx, signal?: AbortSignal | null): Pro
         return json(502, { error: (e as Error).message });
       }
     }
-    case "/api/auth/me":
-      return json(401, { error: "预览版没有账号" });
   }
   return json(503, { error: "预览版没有这项服务" });
 }

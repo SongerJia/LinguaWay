@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { invalidatePaperIndex } from "@/lib/papers";
+import { db } from "@/lib/db";
+import { invalidatePaperIndex, loadPaperIndex } from "@/lib/papers";
 import { IS_DESKTOP } from "@/lib/runtime";
 import { choosePapersDir, cleanupUserPapers, openPapersDir, papersDirInfo, setPapersDir, userPapersReport, type LibraryReport, type PapersDirInfo } from "@/lib/userPapers";
 
@@ -17,12 +18,28 @@ function sizeText(bytes: number): string {
 export function LocalLibrarySettings() {
   const [info, setInfo] = useState<PapersDirInfo | null>(null);
   const [report, setReport] = useState<LibraryReport | null>(null);
+  const [missingIds, setMissingIds] = useState<string[]>([]);
   const [busy, setBusy] = useState<"" | "choose" | "reset" | "open" | "clean">("");
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = () => {
     void papersDirInfo().then((v) => v && setInfo(v));
     void userPapersReport().then(setReport);
+    // 分开同步后，学习记录里可能还存在本机没有导入材料的试卷：只提示、不删记录
+    void Promise.all([
+      loadPaperIndex(),
+      db.attempts.toArray(),
+      db.marks.toArray(),
+      db.mastery.toArray(),
+    ]).then(([idx, attempts, marks, mastery]) => {
+      const have = new Set(idx.map((p) => p.id));
+      const ids = new Set<string>();
+      for (const r of [...attempts, ...marks, ...mastery]) {
+        const pid = (r as { paperId?: string }).paperId;
+        if (pid && !pid.startsWith("ielts:") && !have.has(pid)) ids.add(pid);
+      }
+      setMissingIds([...ids].sort());
+    }).catch(() => setMissingIds([]));
   };
 
   useEffect(() => {
@@ -97,11 +114,11 @@ export function LocalLibrarySettings() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[15px] font-medium">
-            本地资料库（安装版）
+            学习材料（资料库）
             {info && <span className="ml-2 align-middle text-[12px] font-normal text-[var(--ink-500)]">{info.custom ? "自定义目录" : "默认目录"}</span>}
           </div>
           <div className="mt-0.5 text-[13px] leading-5 text-[var(--ink-500)]">
-            自己导入的试卷（真题训练页「导入本地试卷」，或把 JSON / PDF 直接拖到窗口）存放在这个文件夹；内置试卷只读，导入的可以单独移除。换目录时旧目录里的文件会复制到新目录。
+            自己导入的试卷（真题训练页「导入本地试卷」，或把 JSON / PDF 直接拖到窗口）存放在这个文件夹；与学习数据分开保存、分开同步。想让材料也跨设备使用，把目录设到同步盘即可。
           </div>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-2">
@@ -133,6 +150,15 @@ export function LocalLibrarySettings() {
         )}
       </div>
       {msg && <div className="mt-1.5 text-[12.5px] leading-4 text-[var(--ink-500)]">{msg}</div>}
+      {missingIds.length > 0 && (
+        <div className="mt-3 rounded-[10px] border border-[var(--line)] bg-[var(--paper-50)] p-3 text-[12.5px] leading-5">
+          <div className="font-medium">学习记录里有 {missingIds.length} 套试卷本机找不到卷面</div>
+          <div className="mt-1 text-[var(--ink-500)]">
+            学习数据已同步，但对应的 PDF / 词框还没导入（材料不随学习数据同步）。导入同名试卷后，错题、笔迹与统计会自动对上；记录不会被删除。
+          </div>
+          <div className="mt-1.5 break-all font-[family-name:var(--font-mono)] text-[12px] text-[var(--ink-700)]">{missingIds.slice(0, 12).join("、")}{missingIds.length > 12 ? " …" : ""}</div>
+        </div>
+      )}
       {report && (report.issues.length > 0 || report.orphans > 0) && (
         <div className="mt-3 rounded-[10px] border border-[var(--line)] bg-[var(--paper-50)] p-3 text-[12.5px] leading-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

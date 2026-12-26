@@ -15,8 +15,7 @@ import { AgentModel } from "@/components/AgentModel";
 import { IS_PREVIEW } from "@/lib/preview";
 import { IS_TAURI } from "@/lib/runtime";
 import { LocalLibrarySettings } from "@/components/LocalLibrarySettings";
-import { GitBackupSettings } from "@/components/GitBackupSettings";
-import { FolderSyncSettings } from "@/components/FolderSyncSettings";
+import { SnapshotSyncSettings } from "@/components/SnapshotSyncSettings";
 import { UpdaterCheck } from "@/components/UpdaterCheck";
 import { Link } from "react-router";
 import { signOut, useMe } from "@/lib/auth";
@@ -314,10 +313,9 @@ export function SettingsPage() {
 
       <Group title="数据">
         {IS_TAURI && <LocalLibrarySettings />}
-        <GitBackupSettings />
-        <FolderSyncSettings />
+        <SnapshotSyncSettings />
         <div className="px-5 py-4 text-[13px] leading-[21px] text-[var(--ink-700)]">
-          学习数据默认保存在当前设备的本机库中；桌面版可在下方配置「Git 云备份」推到自己的私有仓库，移动端配置「本地文件夹同步」配合外置 Git 软件使用。换设备或清理数据前，建议先导出备份。
+          学习材料与个人学习数据分开保存：材料在「学习材料（资料库）」，数据在上面「学习数据同步」；两者靠试卷 ID 关联，各自独立同步。换设备或清理数据前，建议先导出备份。
         </div>
         <Row title="导出备份" desc={langProfile.hasSpeaking ? "生词本、背词进度、做题记录、精听/口语进度与设置" : "生词本、背词进度、做题记录与设置"}>
           <Button onClick={doExport}>

@@ -1032,7 +1032,7 @@ export function IeltsExamRoom({
     }
   };
 
-  // On-demand sentence translation for WordCard via CETPath's `/api/agent/sent`
+  // On-demand sentence translation for WordCard via LinguaWay's `/api/agent/sent`
   const lookupTrans: TransLookup = useCallback(
     (sentence: string) => {
       const key = sentence.trim();

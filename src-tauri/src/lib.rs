@@ -594,38 +594,6 @@ fn app_platform() -> String {
     std::env::consts::OS.to_string()
 }
 
-/// 改为新 identifier（com.songerjia.linguaway）后首次启动时，把旧 com.songerjia.cetpath
-/// 的 appData 一次性拷过来，避免老用户的学习数据、资料库与 Git 备份配置"消失"。
-#[cfg(desktop)]
-fn migrate_legacy_appdata(app: &AppHandle) {
-    let Ok(new_dir) = app.path().app_data_dir() else { return };
-    if new_dir.exists() {
-        return;
-    }
-    let Ok(appdata) = std::env::var("APPDATA") else { return };
-    let old_dir = Path::new(&appdata).join("com.songerjia.cetpath");
-    if !old_dir.is_dir() {
-        return;
-    }
-    fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
-        fs::create_dir_all(to)?;
-        for e in fs::read_dir(from)? {
-            let e = e?;
-            let src = e.path();
-            let dst = to.join(e.file_name());
-            if src.is_dir() {
-                copy_dir(&src, &dst)?;
-            } else {
-                fs::copy(&src, &dst)?;
-            }
-        }
-        Ok(())
-    }
-    if let Err(e) = copy_dir(&old_dir, &new_dir) {
-        eprintln!("迁移旧应用数据失败：{e}");
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -647,8 +615,6 @@ pub fn run() {
     }
     builder
         .setup(|app| {
-            #[cfg(desktop)]
-            migrate_legacy_appdata(app.handle());
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()

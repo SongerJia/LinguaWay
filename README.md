@@ -35,8 +35,8 @@
 | 平台 | 形态 | 说明 |
 | --- | --- | --- |
 | 浏览器 / 平板 | 本地优先 PWA | 离线可用，IndexedDB 存学习数据；平板上可「添加到主屏幕」 |
-| Windows | Tauri 2 安装版（NSIS / MSI） | 单实例、窗口状态记忆、自动更新；支持自选本地资料库目录、拖拽导入、桌面 Git 云备份 |
-| Android | Tauri 2 APK | 使用应用私有目录；通过「本地文件夹同步」配合手机上的外部 Git 同步软件实现多端同步 |
+| Windows | Tauri 2 安装版（NSIS / MSI） | 单实例、窗口状态记忆、自动更新；支持自选本地资料库目录、拖拽导入、统一的「学习数据同步」 |
+| Android | Tauri 2 APK | 使用应用私有目录；通过「学习数据同步 → 本地文件夹」配合手机上的外部 Git 同步软件实现多端同步 |
 
 > 桌面安装版与浏览器 PWA 的本地数据分开保存；从旧版升级时会自动迁移原有 `com.songerjia.cetpath` 应用数据。详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
 
@@ -79,7 +79,7 @@
 <td valign="top">
 
 **📴 本地优先 · 桌面 / 安卓 / PWA**<br>
-作答、压感笔迹、FSRS 记忆卡片与 AI 学习档案均存于本机 IndexedDB；支持本地备份导入导出、桌面 Git 云备份（退出提醒 + 10 分钟自动同步）与本地文件夹同步（移动端配合外部 Git 软件）。
+作答、压感笔迹、FSRS 记忆卡片与 AI 学习档案均存于本机 IndexedDB；支持本地备份导入导出、统一的「学习数据同步」（桌面 Git 仓库 / 本地文件夹二选一，退出提醒 + 10 分钟自动同步）。
 
 </td>
 </tr>
@@ -270,8 +270,9 @@ npx tauri android build --apk --debug --target aarch64   # 构建调试 APK
    参考 [`docs/试卷数据格式.md`](docs/试卷数据格式.md) 的本地 JSON/PDF 规范，将你个人合法拥有的学习 PDF 或练习文件放入本机 `public/papers/` 等目录（相关数据目录已在 `.gitignore` 中排除，不会提交至 Git），随后运行 `npm run check:papers` 生成本机索引即可在浏览器中打开研习。
    - **日语（JLPT）卷面**：`npm run words:ja -- 原卷.pdf public/papers/pdf/<id>.words.json` 生成词框（pdfplumber 字符坐标 → Node `Intl.Segmenter` 分词 → 词典感知合并；`kind` 用 `moji` / `bunpo` / `dokkai` / `choukai`，`exam` 用 `jlpt-n1…n5`）；也可用 `npm run import:jlpt -- 原卷.pdf --exam jlpt-n3 --answers "1=2,2=1,..."` 从 PDF + 答案一键生成试卷与词框，`npm run make:jlpt-sample` 生成一套自制 N3 迷你样卷。
    - **安装版本地资料库**：不用改 `public/`——在「真题训练」页点「**导入本地试卷**」，或直接把 JSON / PDF **拖到窗口**；文件会复制到应用数据目录的资料库（设置 → 数据可查看路径、**自选文件夹**、恢复默认、打开目录），切换目录时旧文件自动复制过去。内置试卷只读，导入的试卷可单独「移除」。设置 → 数据里的「资料库体检」可查看占用、缺失资源与损坏试卷，并一键清理不被任何试卷引用的孤立文件。安装版还支持单实例与窗口位置/大小记忆。
-   - **Git 云备份（桌面安装版专属）**：设置 → 数据 → 「Git 云备份」，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议开启「备份口令加密」）。有未同步改动时退出会弹窗，并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖（恢复前自动留底）。仓库结构为每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
-   - **本地文件夹同步（桌面 / Android 通用，移动端主力）**：设置 → 数据 → 「本地文件夹同步」指定一个文件夹（如 `/sdcard/Documents/LinguaWaySync`），App 将学习数据快照写入 `linguaway/backup.json` 或从中读回覆盖；可选口令加密，默认每 10 分钟有改动才写、切后台补写一次。在手机上配合 Termux / 外部 Git 同步软件同步这个文件夹即可实现多端同步。详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
+   - **学习数据同步（桌面 / 移动统一入口）**：设置 → 数据 → 「学习数据同步」，先选后端：
+     - **Git 仓库（桌面专属）**：，填自己的**私有** Git 仓库地址 + 个人访问令牌（建议开启「备份口令加密」）。有未同步改动时退出会弹窗，并每 10 分钟自动同步一次（有改动才推）；换机在「从仓库恢复」里选快照整库覆盖（恢复前自动留底）。仓库结构为每台设备一个文件 `<语言>/<deviceId>/backup.json`，不会冲突；令牌/口令存 Windows 凭据管理器，不进备份。详见 [`docs/Git云备份-说明.md`](docs/Git云备份-说明.md)。
+     - **本地文件夹（桌面 / Android 通用，移动端主力）**：指定一个文件夹（如 `/sdcard/Documents/LinguaWaySync`），App 将学习数据快照写入 `linguaway/backup.json` 或从中读回覆盖；可选口令加密，默认每 10 分钟有改动才写、切后台补写一次。在手机上配合 Termux / 外部 Git 同步软件同步这个文件夹即可实现多端同步。详见 [`docs/独立成库与移动端同步说明.md`](docs/独立成库与移动端同步说明.md)。
    - **自动更新（桌面安装版）**：设置 → 关于 → 「检查更新」从 GitHub Releases 的 `latest.json` 检查并下载安装新版本。CI 侧配好 `TAURI_SIGNING_PRIVATE_KEY`（+ 可选 `_PASSWORD`）secret 后会生成 `.exe.sig` 与 `latest.json`；没配则跳过签名照常出安装包。详见 [`docs/自动更新与v0.3.3说明.md`](docs/自动更新与v0.3.3说明.md)。
 
 <details>
@@ -310,9 +311,9 @@ python3 server/agent_server.py set-password   # 首次运行：设置 /admin 管
 python3 server/agent_server.py serve          # 启动轻量后端（默认监听 127.0.0.1:8787）
 ```
 
-通过 Nginx 将 `/api/agent/`、`/api/admin/` 与 `/admin` 反向代理至 `127.0.0.1:8787`（参考 [`deploy/nginx.conf`](deploy/nginx.conf) 与 [`deploy/yingyu-agent.service`](deploy/yingyu-agent.service)），访问 `/admin` 配置任意 OpenAI 兼容接口（DeepSeek、Gemini、OpenAI、Qwen 等）即可。
+通过 Nginx 将 `/api/agent/`、`/api/admin/` 与 `/admin` 反向代理至 `127.0.0.1:8787`（配置反向代理即可），访问 `/admin` 配置任意 OpenAI 兼容接口（DeepSeek、Gemini、OpenAI、Qwen 等）即可。
 
-> 账号与学习数据**不保存在服务器**：首次打开填一个昵称「记住账号」即可，同一昵称在任意设备得到同一个本地分库；跨设备同步走桌面 Git 云备份或本地文件夹同步。
+> 账号与学习数据**不保存在服务器**：首次打开填一个昵称「记住账号」即可，同一昵称在任意设备得到同一个本地分库；跨设备同步走「学习数据同步」（Git 仓库 / 本地文件夹二选一）。
 
 > [!WARNING]
 > 公网部署个人实例时请务必在 `/admin` 中启用**设备激活码**或在网关层配置访问控制，并且**切勿在公开实例上托管或公开传播任何受版权保护的第三方试题、题库或音频资料**。
@@ -333,8 +334,7 @@ src/
   grasso/       Grasso 界面设计令牌系统
 src-tauri/      Tauri 2 桌面/安卓壳（Rust 命令、资料库管理、Git 云备份、文件夹同步、WiX 中文本地化）
 scripts/        开源词典构建、英/日 PDF 词级坐标提取、日语试卷导入与格式校验脚本
-server/         零外部依赖 Python 标准库后端（AI 助教流式代理、长期记忆融合、个人账号同步、管理后台）
-deploy/         Nginx、systemd 与部署参考配置
+server/         可选 AI 助教代理后端（仅自填模型代理需要；账号与数据同步不依赖服务器）
 docs/           架构设计记录、数据格式与独立成库/同步/发版说明
 ```
 
@@ -362,8 +362,8 @@ docs/           架构设计记录、数据格式与独立成库/同步/发版�
 <summary><b>4. 学习记录保存在哪里？换平板或电脑怎么同步？</b></summary>
 
 所有做题记录、手写笔迹、生词进度与 AI 学习者档案默认保存在本机 IndexedDB 中，可在「设置 → 数据」一键导出/导入完整备份文件。
-- **桌面安装版**：可用「Git 云备份」（退出提醒 + 每 10 分钟自动同步，有改动才推）或「本地文件夹同步」；
-- **Android / 平板**：用「本地文件夹同步」把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合手机上的外部 Git 同步软件实现多端同步；
+- **桌面安装版**：在「学习数据同步」里选 Git 仓库（退出提醒 + 每 10 分钟自动同步，有改动才推）或本地文件夹；
+- **Android / 平板**：在「学习数据同步」里选本地文件夹，把快照写到指定本地文件夹（如 `/sdcard/Documents/LinguaWaySync`），再配合手机上的外部 Git 同步软件实现多端同步；
 - 记住账号：首次打开填一个昵称即可建立独立本地分库，不注册、不设密码、不连服务器；
 - 若只部署了 AI 代理服务，仅在「设置 → Agent 模型」配置接口时使用，不保存任何学习账号数据。
 </details>
@@ -380,7 +380,7 @@ docs/           架构设计记录、数据格式与独立成库/同步/发版�
 - **核心依赖致谢**：[ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)、[PDF.js](https://github.com/mozilla/pdf.js)、[Dexie.js](https://github.com/dexie/Dexie.js)、[perfect-freehand](https://github.com/steveruizok/perfect-freehand)、[Workbox](https://github.com/GoogleChrome/workbox)、[Tauri](https://v2.tauri.app)。
 - **社区致谢**：感谢 [LINUX DO](https://linux.do) 社区友友们的反馈与建议。
 - **软件开源协议**：本仓库中的原创软件源代码采用 [MIT License](LICENSE) 开源，并保留了上游原作者的版权声明。
-- **上游致谢**：本项目基于 [luohui1/CETPath](https://github.com/luohui1/CETPath) 二次开发，扩展了日语学习与 JLPT 卷面、Tauri 桌面/安卓壳、Git 云备份、本地文件夹同步等能力。
+- **上游致谢**：本项目基于 [luohui1/CETPath](https://github.com/luohui1/CETPath) 二次开发，扩展了日语学习与 JLPT 卷面、Tauri 桌面/安卓壳、本地资料库与统一的快照同步等能力。
 - **知识产权与免责声明**：IELTS（雅思）、Cambridge（剑桥）、CET、JLPT 等相关名称及商标均归其各自权利人所有，本项目与上述机构无任何隶属、合作或官方授权关系。本仓库不包含任何受版权保护的试题、出版物内容或音频资源；用户在本机自行导入的任何资料，其版权均归原权利人所有，仅限个人本机合法学习研究使用，因用户不当传播第三方版权内容所产生的一切法律责任由用户自行承担。
 
 <div align="right"><a href="#readme-top">↑ 回到顶部</a></div>

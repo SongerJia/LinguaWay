@@ -363,7 +363,7 @@ export interface ClickedWordHit {
 
 /**
  * Extract exact clicked English word, its enclosing sentence, and its DOM bounding rect
- * for CETPath's `WordCard` lookup (used ONLY when lookup toggle is unlocked).
+ * for LinguaWay's `WordCard` lookup (used ONLY when lookup toggle is unlocked).
  */
 export function detectClickedWord(ev: MouseEvent): ClickedWordHit | null {
   const target = ev.target as HTMLElement | null;

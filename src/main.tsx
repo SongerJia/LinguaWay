@@ -13,7 +13,6 @@ import "./index.css";
 import { primeAppData } from "./lib/insights";
 import { redirectLegacyHash } from "./lib/account";
 import { db, memoryDb } from "./lib/db";
-import { leaveHttp, takeHandoff } from "./lib/https";
 import { activeProfile } from "./lib/lang";
 import type { ComponentType } from "react";
 import { Layout } from "./components/Layout";
@@ -23,8 +22,7 @@ import { IS_PREVIEW, installOwnModel, installPreview } from "./lib/preview";
 import { NotFoundPage } from "./pages/NotFound";
 import { IS_TAURI, initPlatform } from "./lib/runtime";
 import { installLocalPapers } from "./lib/userPapers";
-import { GitBackupGuard } from "./components/GitBackupGuard";
-import { FolderSyncGuard } from "./components/FolderSyncGuard";
+import { SnapshotSyncGuard } from "./components/SnapshotSyncGuard";
 
 /*
  * 页面按需加载：首页只带首页的代码；做题页（连同 pdf.js、听力条、画笔）、统计图表、背词等各自一包，
@@ -209,19 +207,10 @@ const render = () =>
       {/* 通用界面图标统一用 Phosphor 的双色（duotone） */}
       <IconContext.Provider value={{ weight: "duotone" }}>
         {IS_PREVIEW ? <PreviewNotice /> : memoryDb && <MemoryDbNotice />}
-        {IS_TAURI && <GitBackupGuard />}
-        {IS_TAURI && <FolderSyncGuard />}
+        {IS_TAURI && <SnapshotSyncGuard />}
         <RouterProvider router={router} />
       </IconContext.Provider>
     </StrictMode>,
   );
 const start = () => initPlatform().then(() => Promise.race([primeAppData(), new Promise((r) => setTimeout(r, 600))])).then(render, render);
-// 站点换成 https：http 页先把本地数据搬过去再跳走；内存库时读不到真数据，不搬也不跳
-if (memoryDb) void start();
-else
-  void leaveHttp().then((away) => {
-    if (!away)
-      void takeHandoff().then((back) => {
-        if (!back) void start();
-      }, start);
-  });
+void start();
