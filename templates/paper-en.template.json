@@ -1,0 +1,74 @@
+{
+  "id": "my-en-paper-2026",
+  "exam": "cet4",
+  "year": 2026,
+  "month": 6,
+  "set": 1,
+  "title": "我的英语练习卷",
+  "label": "自编",
+  "note": "个人合法自编内容，示例模板",
+  "durationMinutes": 120,
+  "pdf": {
+    "src": "/papers/pdf/my-en-paper-2026.pdf",
+    "words": "/papers/pdf/my-en-paper-2026.words.json"
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "part": "Part I",
+      "title": "Reading Comprehension",
+      "kind": "reading",
+      "directions": "Read the passage and choose the best answer.",
+      "anchor": { "page": 1, "box": [62, 90, 220, 104] },
+      "groups": [
+        {
+          "id": "s1g1",
+          "title": "Passage 1",
+          "passage": {
+            "title": "A Sample Passage",
+            "paragraphs": ["This is a sample paragraph written for template demonstration."]
+          },
+          "questions": [
+            {
+              "id": "q1",
+              "number": 1,
+              "stem": "What is the passage mainly about?",
+              "options": [
+                { "key": "A", "text": "A template demonstration" },
+                { "key": "B", "text": "An official exam paper" },
+                { "key": "C", "text": "A dictionary entry" },
+                { "key": "D", "text": "A listening script" }
+              ],
+              "answer": "A",
+              "explanation": "首段说明这是模板演示。",
+              "page": 1,
+              "box": [62, 260, 70, 274]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "part": "Part II",
+      "title": "Writing",
+      "kind": "writing",
+      "groups": [
+        {
+          "id": "s2g1",
+          "questions": [
+            {
+              "id": "w1",
+              "number": 0,
+              "label": "作文",
+              "stem": "Write an essay of about 150 words on the topic of local learning.",
+              "reference": "Sample answer...",
+              "page": 2,
+              "box": [62, 90, 90, 104]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

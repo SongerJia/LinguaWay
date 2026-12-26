@@ -1,0 +1,75 @@
+{
+  "id": "my-jlpt-n3-2026",
+  "exam": "jlpt-n3",
+  "year": 2026,
+  "title": "JLPT N3 自编练习卷",
+  "label": "自编",
+  "note": "个人合法自编内容，示例模板；JLPT 只能用 moji/bunpo/dokkai/choukai 四科",
+  "durationMinutes": 90,
+  "pdf": {
+    "src": "/papers/pdf/my-jlpt-n3-2026.pdf",
+    "words": "/papers/pdf/my-jlpt-n3-2026.words.json"
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "part": "問題1",
+      "kind": "moji",
+      "title": "文字・語彙",
+      "directions": "次の文の（　）に入れるのに最もよいものを、1・2・3・4から一つえらびなさい。",
+      "anchor": { "page": 1, "box": [62, 90, 171, 104] },
+      "groups": [
+        {
+          "id": "s1g1",
+          "questions": [
+            {
+              "id": "q1",
+              "number": 1,
+              "stem": "彼女は毎朝、駅まで歩いて行く。",
+              "options": [
+                { "key": "1", "text": "あるいて" },
+                { "key": "2", "text": "はしって" },
+                { "key": "3", "text": "とおって" },
+                { "key": "4", "text": "まわって" }
+              ],
+              "answer": "1",
+              "explanation": "「歩く」は「あるく」と読みます。",
+              "page": 1,
+              "box": [62, 160, 70, 174]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "part": "問題2",
+      "kind": "bunpo",
+      "title": "文法",
+      "groups": []
+    },
+    {
+      "id": "s3",
+      "part": "問題3",
+      "kind": "dokkai",
+      "title": "読解",
+      "groups": [
+        {
+          "id": "s3g1",
+          "title": "短文",
+          "passage": {
+            "paragraphs": ["毎日少しずつ続けることが、いちばん大切だと思います。"]
+          },
+          "questions": []
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "part": "問題4",
+      "kind": "choukai",
+      "title": "聴解",
+      "groups": []
+    }
+  ]
+}

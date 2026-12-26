@@ -1,0 +1,25 @@
+{
+  "app": "yingyu-zhidao",
+  "version": 2,
+  "language": "en",
+  "exportedAt": "2026-12-26T12:00:00.000Z",
+  "tables": {
+    "vocab": [],
+    "cards": [],
+    "logs": [],
+    "attempts": [],
+    "days": [],
+    "settings": [],
+    "marks": [],
+    "mastery": [],
+    "memory": [],
+    "chats": [],
+    "methods": [],
+    "aiSyntax": [],
+    "ieltsAttempts": [],
+    "ieltsMastery": [],
+    "ieltsSpeaking": []
+  },
+  "studioProgress": {},
+  "account": { "name": "我的昵称", "uid": 12345678 }
+}

@@ -1,0 +1,18 @@
+{
+  "src": "/audio/my-en-paper-2026.mp3",
+  "duration": 125.4,
+  "segments": [
+    {
+      "id": "news1",
+      "label": "Section A",
+      "start": 0.5,
+      "end": 125.0,
+      "lines": [
+        { "start": 0.8, "end": 4.2, "text": "Part II Listening Comprehension.", "kind": "directions" },
+        { "start": 5.0, "end": 12.6, "text": "Questions 1 and 2 are based on the following passage.", "kind": "cue" },
+        { "start": 13.2, "end": 20.5, "text": "This is a sample sentence spoken by the speaker." },
+        { "start": 21.0, "end": 28.9, "text": "Question 1. What is the passage mainly about?", "kind": "question" }
+      ]
+    }
+  ]
+}
