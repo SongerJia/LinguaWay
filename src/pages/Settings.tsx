@@ -365,7 +365,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>语之道 v0.2.1（单机版）</p>
+          <p>语之道 v0.3.0（单机版）</p>
           <p>
             英语词典数据来自{" "}
             <a className="text-primary hover:underline" href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">
