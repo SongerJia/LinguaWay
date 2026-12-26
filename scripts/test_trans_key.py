@@ -30,6 +30,15 @@ class TransKeyTest(unittest.TestCase):
         self.assertEqual(trans_key("Hello,  World!"), trans_key("HELLO — world?"))
         self.assertEqual(len(trans_key("x")), 8)
 
+    def test_ja_matches_lang_ts(self):
+        self.assertEqual(trans_norm("今日は、いい天気ですね！", "ja"), "今日はいい天気ですね")
+        self.assertEqual(trans_norm("ラーメン と ラーメン。", "ja"), "ラーメンとラーメン")
+        self.assertEqual(trans_norm("彼女は毎朝、駅まで歩いて行く。", "ja"), "彼女は毎朝駅まで歩いて行く")
+        self.assertEqual(trans_key("今日は、いい天気ですね！", "ja"), trans_key("今日はいい天気ですね", "ja"))
+        # 不同日语句子不会因为非 ASCII 被抹掉而撞键
+        self.assertNotEqual(trans_key("食べました", "ja"), trans_key("飲みました", "ja"))
+
+
 
 if __name__ == "__main__":
     unittest.main()

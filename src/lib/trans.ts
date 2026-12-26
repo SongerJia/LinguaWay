@@ -23,12 +23,12 @@ export function normSentence(text: string): string {
   return activeProfile().normalizeSentence(text);
 }
 
-/** 句子的键：norm 的 FNV-1a 32 位（norm 只剩 ASCII，字符码就是字节） */
+/** 句子的键：FNV-1a 32 位，逐 UTF-8 字节算（英语规范化后只剩 ASCII，与旧算法逐字一致；日语与 scripts/trans_key.py 对齐） */
 export function sentenceKey(text: string): string {
   const s = normSentence(text);
   let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
+  for (const b of new TextEncoder().encode(s)) {
+    h ^= b;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return h.toString(16).padStart(8, "0");

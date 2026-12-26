@@ -39,6 +39,7 @@
     "audit:explain": "python -I scripts/explain_audit.py",
     "build:ielts": "uv run --no-project python scripts/build_ielts.py",
     "import:jlpt": "python -I scripts/import_jlpt.py",
+    "build:trans:ja": "python -I scripts/build_trans_ja.py",
     "align:srt": "python -I scripts/align_srt.py",
     "sync:android-version": "python -I scripts/sync_android_version.py"
   },

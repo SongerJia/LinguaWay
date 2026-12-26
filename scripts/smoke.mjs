@@ -49,6 +49,8 @@ ok("去活用原因标签");
 const py = readdirSync(path.join(root, "scripts")).filter((f) => f.endsWith(".py"));
 execFileSync("python", ["-m", "py_compile", ...py.map((f) => path.join(root, "scripts", f))], { cwd: root, stdio: "pipe" });
 ok(`Python 脚本编译：${py.length} 个`);
+execFileSync("python", ["-I", "scripts/test_trans_key.py"], { cwd: root, stdio: "pipe" });
+ok("日语句子键（Python / TS 对齐）");
 
 // 5) 本机试卷目录（有则校验）
 const idx = path.join(root, "public/papers/index.json");
