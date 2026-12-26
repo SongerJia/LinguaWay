@@ -92,7 +92,9 @@ jobs:
         run: npm ci
 
       - name: Run unit tests
-        run: npm test
+        run: |
+          npm test
+          npm run smoke
 
       # 之前 Android 包没跑词典构建：public/dict 是 gitignore 的，APK 里词典是空的（查词/词书全空）
       - name: Download dictionary sources (ECDICT + Tomoshi)

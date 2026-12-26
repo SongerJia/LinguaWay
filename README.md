@@ -53,7 +53,7 @@
 <td width="33%" valign="top">
 
 **📄 本地 PDF 研习 + 双栏机考引擎**<br>
-支持导入个人合法持有的 PDF 学习试卷与结构化题包（整行无缝色带高亮、跨页长句自动拼接、点词查义与整句翻译、压感防误触手写），以及左右分栏计时练习界面（**不提供任何版权题库资料**）。英语与日语卷面均支持词级坐标与点词查词，日语还带去活用形还原。
+支持导入个人合法持有的 PDF 学习试卷与结构化题包（整行无缝色带高亮、跨页长句自动拼接、点词查义与整句翻译、压感防误触手写），以及左右分栏计时练习界面（**不提供任何版权题库资料**）。英语与日语卷面均支持词级坐标与点词查词，日语还带去活用形还原、竖排（縦書き）识别与 ruby 注音过滤。
 
 </td>
 <td width="33%" valign="top">
@@ -285,7 +285,9 @@ npx tauri android build --apk --debug --target aarch64   # 构建调试 APK
 | `npm run tauri:dev` / `npm run tauri:build` | 启动桌面开发窗口 / 构建 Windows 安装包 |
 | `npm run build:dict` / `npm run build:dict:ja` | 从 ECDICT 生成英语词典分片 / 从 Tomoshi 生成日语词典与 JLPT 词表 |
 | `npm run build:roots` / `npm run build:context-phrases` | 构建词根树 / 常见短语与固定词伙索引 |
-| `npm run words:ja` / `npm run import:jlpt` / `npm run make:jlpt-sample` | 日语 PDF 词框提取 / 日语试卷导入 / 自制 N3 样卷 |
+| `npm run words:ja` / `npm run import:jlpt` / `npm run make:jlpt-sample` | 日语 PDF 词框提取（自动识别竖排、滤 ruby）/ 日语试卷导入 / 自制 N3 样卷 |
+| `npm run align:srt` | 从 SRT / WebVTT 字幕生成听力逐句时间轴（日语聴解通用） |
+| `npm run smoke` / `npm run sync:android-version` | 数据管道冒烟检查 / 同步 Android 版本号 |
 | `npm run check:papers` / `npm run thumbs` | 校验本机导入文档的数据格式并生成本地 `index.json` 与缩略图 |
 
 </details>

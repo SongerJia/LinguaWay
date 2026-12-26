@@ -15,7 +15,7 @@
   python -I scripts/pdf_words_ja.py <input.pdf> <out.words.json> --pages 1-2 --dict public/dict/ja
 
 依赖：pdfplumber（pip install pdfplumber）、Node 18+（Intl.Segmenter）。
-局限：竖排（縦書き）暂不支持；ruby（注音）会被当成独立小字行，句子序号可能被它打断一处。
+局限：极细小的正文（字号接近注音）可能被误判为 ruby；竖排从左向右跨列的长句按列序拼接。
 """
 from __future__ import annotations
 
@@ -53,8 +53,8 @@ def load_pdfplumber():
     return pdfplumber
 
 
-def chars_of(page):
-    """一页里所有非空白字符（含坐标与字号）"""
+def chars_of(page, drop_ruby=True):
+    """一页里所有非空白字符（含坐标与字号）；默认滤掉振り仮名（ruby）小字。"""
     out = []
     for ch in page.chars:
         c = ch.get("text") or ""
@@ -62,11 +62,52 @@ def chars_of(page):
             continue
         h = max(0.1, float(ch["bottom"]) - float(ch["top"]))
         out.append({"c": c, "x0": float(ch["x0"]), "x1": float(ch["x1"]), "top": float(ch["top"]), "bottom": float(ch["bottom"]), "h": h})
+    if drop_ruby and len(out) >= 12:
+        hs = sorted(c["h"] for c in out)
+        median = hs[len(hs) // 2]
+        # 注音通常只有正文字号的 50%–60%，小于 0.68 倍就当 ruby 滤掉
+        out = [c for c in out if c["h"] >= median * 0.68]
     return out
 
 
-def group_lines(chars):
-    """按基线（top）聚成行，容差取行内字高的 0.45 倍；行内按 x 排序"""
+def is_vertical(chars):
+    """判断一页是否竖排：比较横排读序（同 top、x 递增）与竖排读序（同 x、top 递增）里相邻字的连续游程。"""
+    if len(chars) < 20:
+        return False
+    h = sorted(c["h"] for c in chars)[len(chars) // 2]
+    tol = h * 0.55
+    h_runs = v_runs = 0
+    # 横排读序：先按 top 再按 x
+    hs = sorted(chars, key=lambda c: (c["top"], c["x0"]))
+    for a, b in zip(hs, hs[1:]):
+        if abs(a["top"] - b["top"]) <= tol and b["x0"] > a["x0"]:
+            h_runs += 1
+    # 竖排读序：列从右到左，列内从上到下
+    vs = sorted(chars, key=lambda c: (-(c["x0"] + c["x1"]) / 2, c["top"]))
+    for a, b in zip(vs, vs[1:]):
+        xa, xb = (a["x0"] + a["x1"]) / 2, (b["x0"] + b["x1"]) / 2
+        if abs(xa - xb) <= tol and b["top"] > a["top"]:
+            v_runs += 1
+    return v_runs > h_runs * 1.5 and v_runs >= 8
+
+
+def group_lines(chars, vertical=False):
+    """横排按基线（top）聚行、行内按 x 排序；竖排按 x 中心聚列（右→左）、列内按 top 排序（上→下）。"""
+    if vertical:
+        lines = []
+        for ch in sorted(chars, key=lambda c: -(c["x0"] + c["x1"]) / 2):
+            xc = (ch["x0"] + ch["x1"]) / 2
+            for ln in lines:
+                if abs(ln["xc"] - xc) <= max(ln["h"], ch["h"]) * 0.55:
+                    ln["chars"].append(ch)
+                    break
+            else:
+                lines.append({"xc": xc, "h": ch["h"], "chars": [ch]})
+        out = []
+        for ln in sorted(lines, key=lambda l: -l["xc"]):
+            cs = sorted(ln["chars"], key=lambda c: c["top"])
+            out.append({"top": min(c["top"] for c in cs), "chars": cs, "text": "".join(c["c"] for c in cs)})
+        return out
     lines = []
     for ch in sorted(chars, key=lambda c: (c["top"], c["x0"])):
         for ln in lines:
@@ -102,9 +143,11 @@ def box_of(chars, a, b):
     return (min(c["x0"] for c in cs), min(c["top"] for c in cs), max(c["x1"] for c in cs), max(c["bottom"] for c in cs))
 
 
-def page_words(page, spans):
-    """把一页的行 + 词跨度 → {width, height, w, s}"""
-    lines = group_lines(chars_of(page))
+def page_words(page, spans, drop_ruby=True, force_vertical=None):
+    """把一页的行/列 + 词跨度 → {width, height, w, s}"""
+    chars = chars_of(page, drop_ruby=drop_ruby)
+    vertical = is_vertical(chars) if force_vertical is None else force_vertical
+    lines = group_lines(chars, vertical=vertical)
     if not lines:
         return {"width": round(page.width, 1), "height": round(page.height, 1), "w": [], "s": []}
     seg = segment_lines([ln["text"] for ln in lines], spans["dict"])
@@ -166,7 +209,7 @@ def main(argv):
     if len(argv) < 3:
         sys.exit("用法：python -I scripts/pdf_words_ja.py <input.pdf> <out.words.json> [--pages 1-2] [--dict public/dict/ja]")
     src, out = Path(argv[1]), Path(argv[2])
-    pages_arg, dict_arg = None, None
+    pages_arg, dict_arg, force_vertical, drop_ruby = None, None, None, True
     i = 3
     while i < len(argv):
         if argv[i] == "--pages" and i + 1 < len(argv):
@@ -175,6 +218,15 @@ def main(argv):
         elif argv[i] == "--dict" and i + 1 < len(argv):
             dict_arg = argv[i + 1]
             i += 2
+        elif argv[i] == "--vertical":
+            force_vertical = True
+            i += 1
+        elif argv[i] == "--horizontal":
+            force_vertical = False
+            i += 1
+        elif argv[i] == "--no-ruby":
+            drop_ruby = False
+            i += 1
         else:
             sys.exit(f"不认识的参数：{argv[i]}")
 
@@ -194,7 +246,7 @@ def main(argv):
             hi = int(m.group(2) or lo)
             lo, hi = max(1, lo), min(total, hi)
         spans = {"dict": dict_dir}
-        pages = [page_words(pdf.pages[n - 1], spans) for n in range(lo, hi + 1)]
+        pages = [page_words(pdf.pages[n - 1], spans, drop_ruby=drop_ruby, force_vertical=force_vertical) for n in range(lo, hi + 1)]
 
     payload = {"pages": pages}
     tmp = out.with_suffix(out.suffix + ".tmp")
@@ -202,7 +254,7 @@ def main(argv):
     tmp.replace(out)
     w = sum(len(p["w"]) for p in pages)
     s = sum(len(p["s"]) for p in pages)
-    print(f"写出 {out}：{len(pages)} 页，{w} 个词，{s} 句（词典合并：{'开' if dict_dir else '关'}）")
+    print(f"写出 {out}：{len(pages)} 页，{w} 个词，{s} 句（词典合并：{'开' if dict_dir else '关'}，ruby过滤：{'开' if drop_ruby else '关'}）")
 
 
 if __name__ == "__main__":

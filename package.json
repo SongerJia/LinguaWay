@@ -14,6 +14,7 @@
     "tauri:build": "tauri build",
     "typecheck": "tsc -b",
     "test": "node --test \"src/**/*.test.mjs\"",
+    "smoke": "node scripts/smoke.mjs",
     "export:prompts": "python -I scripts/export_agent_prompts.py",
     "build:dict": "node scripts/build-dict.mjs",
     "build:dict:ja": "node scripts/build-dict-ja.mjs",
@@ -37,7 +38,9 @@
     "thumbs": "python -I scripts/make_thumbs.py",
     "audit:explain": "python -I scripts/explain_audit.py",
     "build:ielts": "uv run --no-project python scripts/build_ielts.py",
-    "import:jlpt": "python -I scripts/import_jlpt.py"
+    "import:jlpt": "python -I scripts/import_jlpt.py",
+    "align:srt": "python -I scripts/align_srt.py",
+    "sync:android-version": "python -I scripts/sync_android_version.py"
   },
   "dependencies": {
     "@fontsource/source-serif-4": "^5.3.1",
