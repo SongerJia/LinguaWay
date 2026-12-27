@@ -114,7 +114,6 @@ export function PapersPage() {
               setDropMsg(parts.join("。") || "没有变化");
               if (s.imported.length) {
                 invalidatePaperIndex();
-                window.setTimeout(() => window.location.reload(), 1200);
               }
             })
             .catch((e) => setDropMsg(`导入出错：${(e as Error).message}`));
@@ -136,17 +135,16 @@ export function PapersPage() {
   const all = (index ?? []).filter((p) => normalizeTargetExam(p.exam) === exam);
   const papers = all.filter((p) => status === "all" || statusOf(attemptMap.get(p.id)) === status);
   const count = (s: Status) => (s === "all" ? all.length : all.filter((p) => statusOf(attemptMap.get(p.id)) === s).length);
-  const local = all.filter((p) => p.local);
-  // 本机已导入但不属于当前备考目标的试卷：不隐藏，给一个直达入口，避免"导入了却看不到"
-  const otherLocal = (index ?? []).filter((p) => p.local && normalizeTargetExam(p.exam) !== exam);
+  const allLocal = (index ?? []).filter((p) => p.local);
+  const [removeMsg, setRemoveMsg] = useState<string | null>(null);
   const removeLocal = async (id: string, title: string) => {
     if (!confirm(`移除本地导入的「${title}」？会删掉本地资料库里的这套试卷文件（做题记录保留）。`)) return;
     try {
+      setRemoveMsg(null);
       await removeUserPaper(id);
       invalidatePaperIndex();
-      window.location.reload();
     } catch (e) {
-      alert(`移除失败：${(e as Error).message}`);
+      setRemoveMsg(`移除失败：${(e as Error).message}`);
     }
   };
 
@@ -214,34 +212,25 @@ export function PapersPage() {
         }
       />
 
-      {IS_TAURI && otherLocal.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-[var(--blue-tint)] px-3 py-2 text-[12.5px] text-[var(--ink-700)]">
-          <span className="font-medium">本机其他考种的试卷：</span>
-          {otherLocal.map((p) => (
+      {IS_TAURI && allLocal.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-[var(--paper-50)] px-3 py-2 text-[12.5px] text-[var(--ink-500)] shadow-[inset_0_0_0_1px_var(--line-soft)]">
+          <span className="font-medium text-[var(--ink-700)]">本机导入的试卷：</span>
+          {allLocal.map((p) => (
             <span key={p.id} className="inline-flex items-center gap-1.5">
-              {p.title}（{EXAMS.find((e) => e.id === p.exam)?.short ?? p.exam}）
-              <Link to={paperPath(p.id)} className="font-medium text-[var(--blue)] hover:underline">直接打开</Link>
-            </span>
-          ))}
-        </div>
-      )}
-      {IS_TAURI && local.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--ink-500)]">
-          <span>本地导入的试卷：</span>
-          {local.map((p) => (
-            <span key={p.id} className="inline-flex items-center gap-1">
               {p.title}
-              <button
-                type="button"
-                onClick={() => void removeLocal(p.id, p.title)}
-                className="text-[var(--ink-300)] underline-offset-2 hover:text-[var(--red)] hover:underline"
-              >
-                移除
-              </button>
+              {normalizeTargetExam(p.exam) === exam ? (
+                <button type="button" onClick={() => void removeLocal(p.id, p.title)} className="text-[var(--ink-300)] underline-offset-2 hover:text-[var(--red)] hover:underline">移除</button>
+              ) : (
+                <>
+                  <span className="text-[var(--ink-400)]">（{EXAMS.find((e) => e.id === p.exam)?.short ?? p.exam}，非当前目标）</span>
+                  <Link to={paperPath(p.id)} className="font-medium text-[var(--blue)] hover:underline">直接打开</Link>
+                </>
+              )}
             </span>
           ))}
         </div>
       )}
+      {removeMsg && <div className="mb-3 text-[12.5px] text-[var(--red)]">{removeMsg}</div>}
 
       {ieltsMode ? (
         <IeltsPapersView exam={exam} />

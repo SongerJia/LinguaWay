@@ -120,7 +120,7 @@ export function SnapshotSyncSettings() {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button type="button" className={btnCls} disabled={!configured || busy !== ""} onClick={() => void run("sync", async () => {
               const r = await syncNow();
-              setMsg(r.ok && r.unchanged ? "已经是最新的（没有改动）" : "同步完成");
+              setMsg(r.ok ? (r.unchanged ? "已经是最新的（没有改动）" : "同步完成") : `同步失败：${r.message}`);
             })}>
               {busy === "sync" ? "同步中…" : "立即同步"}
             </button>

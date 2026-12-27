@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash } from "@phosphor-icons/react";
 import { Button } from "@/components/ui";
 import { invalidateBookCache } from "@/lib/dict";
@@ -20,10 +20,21 @@ export function CustomBookEditor({ id, onClose }: { id: string; onClose: () => v
   const [selected, setSelected] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const initial = useRef<string | null>(null);
 
   useEffect(() => {
-    void readCustomBook(id).then(setBook, (e) => setErr((e as Error).message));
+    void readCustomBook(id).then((b) => { initial.current = JSON.stringify(b); setBook(b); }, (e) => setErr((e as Error).message));
   }, [id]);
+
+  const close = () => {
+    if (book && initial.current !== null && JSON.stringify(book) !== initial.current && !confirm("有未保存的修改，确定放弃并关闭？")) return;
+    onClose();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
 
   const filtered = useMemo(() => {
     const list = book?.entries ?? [];
@@ -52,6 +63,7 @@ export function CustomBookEditor({ id, onClose }: { id: string; onClose: () => v
           .filter((e) => e.w),
       };
       await writeCustomBook(clean);
+      initial.current = JSON.stringify(clean);
       invalidateCustomEntries();
       invalidateBookCache();
       onClose();
@@ -86,7 +98,7 @@ export function CustomBookEditor({ id, onClose }: { id: string; onClose: () => v
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant="danger" onClick={() => void remove()}>删除整本</Button>
-            <Button size="sm" variant="ghost" onClick={onClose}>取消</Button>
+            <Button size="sm" variant="ghost" onClick={close}>取消</Button>
             <Button size="sm" variant="primary" disabled={saving} onClick={() => void save()}>{saving ? "保存中…" : "保存"}</Button>
           </div>
         </div>

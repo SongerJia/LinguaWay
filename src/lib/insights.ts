@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { db, dayKey, type AttemptRow, type DayRow } from "./db";
 import { answeredCount, parseAttemptKey } from "./attempts";
 import { primeLiveQuery, useCachedLiveQuery } from "./live";
-import { KIND_NAMES, kindLabel, loadPaper, loadPaperIndex, peekPaper, peekPaperIndex, type Paper, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "./papers";
+import { KIND_NAMES, kindLabel, loadPaper, loadPaperIndex, PAPER_INDEX_EVENT, peekPaper, peekPaperIndex, type Paper, type PaperIndexItem, type SectionIndexItem, type SectionKind } from "./papers";
 import { settingsRows } from "./settings";
 import { primeMistakes } from "./mistakes";
 
@@ -44,7 +44,13 @@ export function usePaperIndex() {
   const [index, setIndex] = useState<PaperIndexItem[] | null>(peekPaperIndex);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!index) loadPaperIndex().then(setIndex, (e: Error) => setError(e.message));
+    const reload = () => {
+      setError(null);
+      void loadPaperIndex().then(setIndex, (e: Error) => setError(e.message));
+    };
+    if (!index) reload();
+    addEventListener(PAPER_INDEX_EVENT, reload);
+    return () => removeEventListener(PAPER_INDEX_EVENT, reload);
   }, [index]);
   return { index, error };
 }

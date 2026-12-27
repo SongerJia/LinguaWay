@@ -109,11 +109,13 @@ export function BooksPage() {
     e.target.value = "";
     if (!files.length) return;
     const msgs: string[] = [];
+    let firstId: string | null = null;
     for (const f of files) {
       try {
         const book = parseBookText(await f.text(), f.name, lang);
         await writeCustomBook(book);
         msgs.push(`已导入「${book.name}」（${book.entries.length} 条）`);
+        if (!firstId) firstId = book.id;
       } catch (err) {
         msgs.push(`「${f.name}」导入失败：${(err as Error).message}`);
       }
@@ -121,11 +123,13 @@ export function BooksPage() {
     invalidateCustomEntries();
     invalidateBookCache();
     loadBookMeta().then(setBooks, () => setBooks([]));
-    setImportMsg(msgs.join("；"));
+    setImportMsg(msgs.join("；") + (firstId ? " · 已设为当前学习词书" : ""));
+    if (firstId) void setSetting("activeBook", firstId);
   };
   const removeBook = async (id: string, name: string) => {
     if (!confirm(`删除自定义词书「${name}」？不会动生词本与学习记录。`)) return;
     await deleteCustomBook(id);
+    if (settings.activeBook === id) await setSetting("activeBook", null);
     invalidateBookCache();
     loadBookMeta().then(setBooks, () => setBooks([]));
   };
@@ -202,7 +206,14 @@ export function BooksPage() {
         {done > 0 && done < b.count && <Bubbles total={b.count} done={done} max={20} className="mt-2" />}
         {b.custom ? (
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" variant="primary" onClick={() => setEditingBook(b.id)}><PencilSimple className="size-4" /> 编辑词条</Button>
+            {active ? (
+              <span className="inline-flex h-10 items-center gap-1.5 rounded-[9px] bg-[var(--blue-tint)] px-3 text-[13.5px] font-semibold text-[var(--blue)]">
+                <Check className="size-4" weight="bold" /> 当前正在学习
+              </span>
+            ) : (
+              <Button size="sm" variant="primary" onClick={() => setSetting("activeBook", b.id)}>设为正在学</Button>
+            )}
+            <Button size="sm" onClick={() => setEditingBook(b.id)}><PencilSimple className="size-4" /> 编辑词条</Button>
             <Button size="sm" onClick={() => void exportBook(b.id)}><DownloadSimple className="size-4" /> 导出</Button>
             <Button size="sm" variant="danger" onClick={() => void removeBook(b.id, b.name)}><Trash className="size-4" /></Button>
           </div>

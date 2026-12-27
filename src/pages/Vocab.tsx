@@ -85,6 +85,8 @@ export function VocabPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState("");
   const [addMsg, setAddMsg] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const paperFilter = params.get("paper") ?? "";
   const memory = useMemory();
 
@@ -183,12 +185,13 @@ export function VocabPage() {
       if (ik >= 0 && c[ik]) await setVocabMeaning(w, c[ik]);
       n++;
     }
-    setAddMsg(`已从 CSV 导入 ${n} 个词`);
+    setImportMsg(`已从 CSV 导入 ${n} 个词`);
   };
 
   const toggle = (w: string) => setSelected((s) => { const n = new Set(s); n.has(w) ? n.delete(w) : n.add(w); return n; });
   const batchDelete = async () => {
-    if (!selected.size || !confirm(`把选中的 ${selected.size} 个词移出生词本？此操作不可撤销。`)) return;
+    if (!selected.size) return;
+    setConfirmDelete(false);
     for (const w of selected) await removeFromVocab(w);
     setSelected(new Set());
     setSelectMode(false);
@@ -232,6 +235,7 @@ export function VocabPage() {
         }
       />
 
+      {importMsg && <div className="mb-4 text-[13px] text-[var(--blue)]">{importMsg}</div>}
       {selectMode && (
         <div className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--blue-tint)] px-4 py-2.5 text-[13px]">
           <span className="font-medium">已选 {selected.size} / {list.length}</span>
@@ -239,7 +243,19 @@ export function VocabPage() {
           <button type="button" className="text-[var(--blue)] hover:underline" onClick={() => setSelected(new Set())}>清空</button>
           <Button size="sm" disabled={!selected.size} onClick={() => setBatchMeaning("")}>批量改释义</Button>
           <Button size="sm" disabled={!selected.size} onClick={exportSelected}>导出选中</Button>
-          <Button size="sm" variant="danger" disabled={!selected.size} onClick={() => void batchDelete()}>批量移出</Button>
+          <Button size="sm" variant="danger" disabled={!selected.size} onClick={() => setConfirmDelete(true)}>批量移出</Button>
+        </div>
+      )}
+      {confirmDelete && (
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="card w-full max-w-md p-5">
+            <h2 className="text-[16px] font-semibold">移出 {selected.size} 个词？</h2>
+            <p className="mt-1 text-[12.5px] text-[var(--ink-500)]">只从生词本移除，不会删除复习记录；重新加入后可继续学习。</p>
+            <div className="mt-3 flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>取消</Button>
+              <Button size="sm" variant="danger" onClick={() => void batchDelete()}>确认移出</Button>
+            </div>
+          </div>
         </div>
       )}
       {batchMeaning !== null && (

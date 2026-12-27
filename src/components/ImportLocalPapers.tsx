@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { Link } from "react-router";
 import { invalidatePaperIndex } from "@/lib/papers";
+import { paperPath } from "@/lib/attempts";
 import { IS_DESKTOP, IS_TAURI } from "@/lib/runtime";
 import { importPaperFiles, pickPapersFromDisk, type ImportSummary } from "@/lib/userPapers";
 
@@ -11,7 +13,7 @@ import { importPaperFiles, pickPapersFromDisk, type ImportSummary } from "@/lib/
  */
 export function ImportLocalPapers() {
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; open?: { id: string; title: string } } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   if (!IS_TAURI) return null;
 
@@ -21,11 +23,8 @@ export function ImportLocalPapers() {
     if (s.imported.length) parts.push(`已导入 ${s.imported.length} 套：${s.imported.map((p) => p.title).join("、")}`);
     if (s.errors.length) parts.push(`未导入：${s.errors.join("；")}`);
     if (s.notes?.length) parts.push(s.notes.join("；"));
-    setMsg(parts.join("。") || "没有变化");
-    if (s.imported.length) {
-      invalidatePaperIndex();
-      window.setTimeout(() => window.location.reload(), 1200);
-    }
+    setMsg({ text: parts.join("。") || "没有变化", open: s.imported[0] });
+    if (s.imported.length) invalidatePaperIndex(); // 派发事件，当前页无刷新即时更新目录
   };
 
   const run = async () => {
@@ -34,7 +33,7 @@ export function ImportLocalPapers() {
     try {
       show(await pickPapersFromDisk());
     } catch (e) {
-      setMsg(`导入出错：${(e as Error).message}`);
+      setMsg({ text: `导入出错：${(e as Error).message}` });
     } finally {
       setBusy(false);
     }
@@ -49,7 +48,7 @@ export function ImportLocalPapers() {
     try {
       show(await importPaperFiles(files));
     } catch (err) {
-      setMsg(`导入出错：${(err as Error).message}`);
+      setMsg({ text: `导入出错：${(err as Error).message}` });
     } finally {
       setBusy(false);
     }
@@ -69,7 +68,17 @@ export function ImportLocalPapers() {
           </button>
         </>
       )}
-      {msg && <span className="max-w-80 text-[12px] leading-4 text-[var(--ink-500)]">{msg}</span>}
+      {msg && (
+        <span className="max-w-96 text-[12px] leading-4 text-[var(--ink-500)]">
+          {msg.text}
+          {msg.open && (
+            <>
+              {" · "}
+              <Link to={paperPath(msg.open.id)} className="font-medium text-[var(--blue)] hover:underline">直接打开</Link>
+            </>
+          )}
+        </span>
+      )}
     </span>
   );
 }

@@ -299,9 +299,12 @@ export function loadPaperIndex(): Promise<PaperIndexItem[]> {
 }
 
 /** 清掉目录缓存（安装版导入/删除本地试卷后，下一次 loadPaperIndex 重新拼） */
+export const PAPER_INDEX_EVENT = "yz-paper-index";
+
 export function invalidatePaperIndex() {
   indexPromise = null;
   indexLoaded = null;
+  dispatchEvent(new Event(PAPER_INDEX_EVENT));
 }
 
 export type ExplainSource = "official" | "ai";
