@@ -517,7 +517,10 @@ fn rel_of(root: &Path, p: &Path) -> String {
 /// 扫描资料库：文件数/占用/试卷数、缺卷面文件的试卷、以及不被任何试卷引用的孤立文件
 #[tauri::command]
 fn user_papers_report(app: AppHandle) -> Result<LibraryReport, String> {
-    let root = papers_dir(&app)?;
+    Ok(report_in(&papers_dir(&app)?))
+}
+
+fn report_in(root: &Path) -> LibraryReport {
     let all = collect_files(&root);
     let mut rep = LibraryReport { files: all.len() as u64, ..Default::default() };
     let mut referenced = std::collections::HashSet::new();
@@ -526,6 +529,8 @@ fn user_papers_report(app: AppHandle) -> Result<LibraryReport, String> {
     }
     for p in &all {
         let rel = rel_of(&root, p);
+        // books/ 下是自定义词书（由 custom_books 命令单独管理），既不算试卷也不算孤立文件
+        if rel.starts_with("books/") { continue; }
         if !rel.ends_with(".json") || rel == "index.json" || rel.ends_with(".words.json") { continue; }
         let Ok(text) = fs::read_to_string(p) else { continue };
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
@@ -549,22 +554,28 @@ fn user_papers_report(app: AppHandle) -> Result<LibraryReport, String> {
     }
     for p in &all {
         let rel = rel_of(&root, p);
+        // 自定义词书永不参与孤立文件清理
+        if rel.starts_with("books/") { continue; }
         if !referenced.contains(&rel) {
             rep.orphans += 1;
             rep.orphan_bytes += fs::metadata(p).map(|m| m.len()).unwrap_or(0);
         }
     }
-    Ok(rep)
+    rep
 }
 
 /// 清理资料库里不被任何试卷 JSON 引用的孤立文件（如删除试卷后残留的 PDF / 词框 / 音频）
 #[tauri::command]
 fn cleanup_user_papers(app: AppHandle) -> Result<(u64, u64), String> {
-    let root = papers_dir(&app)?;
+    Ok(cleanup_in(&papers_dir(&app)?))
+}
+
+fn cleanup_in(root: &Path) -> (u64, u64) {
     let all = collect_files(&root);
     let mut referenced = std::collections::HashSet::new();
     for p in &all {
         let rel = rel_of(&root, p);
+        if rel.starts_with("books/") { continue; }
         if !rel.ends_with(".json") || rel == "index.json" || rel.ends_with(".words.json") { continue; }
         if let Ok(text) = fs::read_to_string(p) {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -581,12 +592,13 @@ fn cleanup_user_papers(app: AppHandle) -> Result<(u64, u64), String> {
     let mut bytes = 0u64;
     for p in all {
         let rel = rel_of(&root, &p);
+        if rel.starts_with("books/") { continue; }
         if !referenced.contains(&rel) {
             bytes += fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
             if fs::remove_file(p).is_ok() { deleted += 1; }
         }
     }
-    Ok((deleted, bytes))
+    (deleted, bytes)
 }
 
 /// 前端据此隐藏桌面专属入口（Git 云备份 / 检查更新 / 选择资料库目录）
@@ -744,6 +756,7 @@ mod tests {
     fn library_report_and_cleanup_remove_only_orphans() {
         let root = tmp("lib-report");
         fs::create_dir_all(root.join("pdf")).unwrap();
+        fs::create_dir_all(root.join("books")).unwrap();
         fs::write(
             root.join("ok.json"),
             r#"{"id":"ok","exam":"jlpt-n3","title":"好卷","pdf":{"src":"/papers/pdf/ok.pdf","words":"/papers/pdf/ok.words.json"},"sections":[]}"#,
@@ -751,15 +764,19 @@ mod tests {
         fs::write(root.join("pdf/ok.pdf"), b"%PDF-1.4").unwrap();
         fs::write(root.join("pdf/ok.words.json"), b"{\"pages\":[]}").unwrap();
         fs::write(root.join("pdf/orphan.pdf"), b"%PDF-1.4 orphan").unwrap();
+        // 自定义词书：既不算试卷，也不能被体检判为孤立文件删掉
+        fs::write(root.join("books/my-book.json"), r#"{"id":"my-book","name":"我的词书","entries":[]}"#).unwrap();
 
-        // 通过纯函数口径核查引用集合与孤立文件
-        let all = collect_files(&root);
-        let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(root.join("ok.json")).unwrap()).unwrap();
-        let refs = paper_refs(&v);
-        assert!(refs.contains(&"pdf/ok.pdf".to_string()));
-        assert!(refs.contains(&"pdf/ok.words.json".to_string()));
-        let orphans: Vec<String> = all.iter().map(|p| rel_of(&root, p)).filter(|r| !refs.contains(r) && r != "ok.json").collect();
-        assert_eq!(orphans, vec!["pdf/orphan.pdf".to_string()]);
+        let rep = report_in(&root);
+        assert_eq!(rep.files, 5);
+        assert_eq!(rep.papers, 1);
+        assert_eq!(rep.orphans, 1);
+        assert!(rep.issues.is_empty());
+        let (deleted, _) = cleanup_in(&root);
+        assert_eq!(deleted, 1);
+        assert!(root.join("books/my-book.json").is_file());
+        assert!(root.join("pdf/ok.pdf").is_file());
+        assert!(!root.join("pdf/orphan.pdf").is_file());
 
         let _ = fs::remove_dir_all(&root);
     }
