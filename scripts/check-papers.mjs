@@ -51,12 +51,19 @@ function check(paper, file, byId) {
   }
 
   const JLPT_KINDS = ["moji", "bunpo", "dokkai", "choukai"];
+  const validAnchor = (a, where) => {
+    if (!a) return;
+    if (!Number.isInteger(a.page) || !Array.isArray(a.box) || a.box.length !== 4 || a.box.some((n) => typeof n !== "number"))
+      err(`${where} 的 anchor 必须是 { page, box: [x0,y0,x1,y1] }`);
+  };
   for (const s of paper.sections ?? []) {
+    validAnchor(s.anchor, `section ${s.id}`);
     if (!KINDS.includes(s.kind)) err(`section ${s.id} 的 kind 必须是 ${KINDS.join(" / ")}`);
     // JLPT 只有四科；英语考种也不该混进日语的题型
     if (paper.exam?.startsWith("jlpt") && !JLPT_KINDS.includes(s.kind)) err(`JLPT 试卷的题型只能是 ${JLPT_KINDS.join(" / ")}（section ${s.id} 是 ${s.kind}）`);
     if (!paper.exam?.startsWith("jlpt") && JLPT_KINDS.includes(s.kind)) err(`英语试卷不能用日语题型 ${s.kind}（section ${s.id}）`);
     for (const g of s.groups ?? []) {
+      validAnchor(g.anchor, `group ${g.id}`);
       if (g.audioSegment && !segIds.has(g.audioSegment)) err(`group ${g.id} 引用了不存在的听力分段 ${g.audioSegment}`);
       if (s.kind === "order") {
         const slots = (g.sequence ?? []).filter((x) => /^\d+$/.test(x)).map(Number);

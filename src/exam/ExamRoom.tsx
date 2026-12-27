@@ -953,7 +953,7 @@ export function ExamRoom({
       paper.sections.map((s) => {
         const a = s.anchor ?? s.groups[0]?.anchor;
         const q = s.groups[0]?.questions.find((x) => x.page && x.box);
-        return { id: s.id, kind: s.kind, page: a?.page ?? q?.page ?? 1, y: a?.box[1] ?? q?.box?.[1] ?? 0 };
+        return { id: s.id, kind: s.kind, page: a?.page ?? q?.page ?? 1, y: a?.box?.[1] ?? q?.box?.[1] ?? 0 };
       }),
     [paper],
   );

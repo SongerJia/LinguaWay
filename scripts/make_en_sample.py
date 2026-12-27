@@ -150,11 +150,14 @@ def make_pdf(pdf_path: Path):
         c.drawString(LEFT, y, f"{part}  {title}")
         c.setLineWidth(0.6)
         c.line(LEFT, y - 5, RIGHT, y - 5)
-        anchors[key] = [
-            LEFT, round(top_y(y, 15), 1),
-            min(RIGHT, LEFT + stringWidth(f"{part}  {title}", "Helvetica-Bold", 13) + 8),
-            round(PAGE_H - y + 2, 1),
-        ]
+        anchors[key] = {
+            "page": c.getPageNumber(),
+            "box": [
+                LEFT, round(top_y(y, 15), 1),
+                min(RIGHT, LEFT + stringWidth(f"{part}  {title}", "Helvetica-Bold", 13) + 8),
+                round(PAGE_H - y + 2, 1),
+            ],
+        }
         state["y"] -= 24
 
     def para(text: str, size: float = 10.5, font: str = "Helvetica", indent: float = 0, gap: float = 4.5, lead: float = 15):
@@ -353,8 +356,8 @@ def paper_json(anchors, boxes, audio):
                 "directions": "You will hear two short talks. After each talk, choose the best answer to the question.",
                 "anchor": anchors["s1"],
                 "groups": [
-                    {"id": "g1", "audioSegment": "s1a", "anchor": [56.0, boxes[1][1] - 6, 300.0, boxes[1][3] + 6], "questions": [q1]},
-                    {"id": "g2", "audioSegment": "s1b", "anchor": [56.0, boxes[2][1] - 6, 300.0, boxes[2][3] + 6], "questions": [q2]},
+                    {"id": "g1", "audioSegment": "s1a", "anchor": {"page": 1, "box": [56.0, boxes[1][1] - 6, 300.0, boxes[1][3] + 6]}, "questions": [q1]},
+                    {"id": "g2", "audioSegment": "s1b", "anchor": {"page": 1, "box": [56.0, boxes[2][1] - 6, 300.0, boxes[2][3] + 6]}, "questions": [q2]},
                 ],
             },
             {
