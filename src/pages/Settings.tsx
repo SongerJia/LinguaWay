@@ -348,7 +348,7 @@ export function SettingsPage() {
 
       <Group title="关于">
         <div className="space-y-1.5 px-5 py-4 text-[13px] text-[var(--ink-700)]">
-          <p>LinguaWay v0.5.0（单机版）</p>
+          <p>LinguaWay v0.5.1（单机版）</p>
           <p>
             开源项目：{" "}
             <a className="text-primary hover:underline" href="https://github.com/SongerJia/LinguaWay" target="_blank" rel="noopener noreferrer">
