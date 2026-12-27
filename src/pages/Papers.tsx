@@ -137,6 +137,8 @@ export function PapersPage() {
   const papers = all.filter((p) => status === "all" || statusOf(attemptMap.get(p.id)) === status);
   const count = (s: Status) => (s === "all" ? all.length : all.filter((p) => statusOf(attemptMap.get(p.id)) === s).length);
   const local = all.filter((p) => p.local);
+  // 本机已导入但不属于当前备考目标的试卷：不隐藏，给一个直达入口，避免"导入了却看不到"
+  const otherLocal = (index ?? []).filter((p) => p.local && normalizeTargetExam(p.exam) !== exam);
   const removeLocal = async (id: string, title: string) => {
     if (!confirm(`移除本地导入的「${title}」？会删掉本地资料库里的这套试卷文件（做题记录保留）。`)) return;
     try {
@@ -195,7 +197,7 @@ export function PapersPage() {
           </>
         }
         actions={
-          !ieltsMode && (all.length > 0 || IS_TAURI) ? (
+          IS_TAURI || all.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <ImportLocalPapers />
               {all.length > 0 && (
@@ -212,6 +214,17 @@ export function PapersPage() {
         }
       />
 
+      {IS_TAURI && otherLocal.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-[var(--blue-tint)] px-3 py-2 text-[12.5px] text-[var(--ink-700)]">
+          <span className="font-medium">本机其他考种的试卷：</span>
+          {otherLocal.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-1.5">
+              {p.title}（{EXAMS.find((e) => e.id === p.exam)?.short ?? p.exam}）
+              <Link to={paperPath(p.id)} className="font-medium text-[var(--blue)] hover:underline">直接打开</Link>
+            </span>
+          ))}
+        </div>
+      )}
       {IS_TAURI && local.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--ink-500)]">
           <span>本地导入的试卷：</span>
